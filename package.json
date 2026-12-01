@@ -27,7 +27,7 @@
     "auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes"
   },
   "dependencies": {
-    "@lucide/svelte": "^1.77.0",
+    "@lucide/svelte": "^1.78.0",
     "theme-change": "^3.0.4"
   },
   "devDependencies": {
