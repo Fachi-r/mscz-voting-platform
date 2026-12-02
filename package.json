@@ -19,12 +19,17 @@
     "db:start": "docker compose up",
     "db:reset": "tsx --env-file=.env src/lib/server/db/reset.ts",
     "db:seed": "tsx --env-file=.env src/lib/server/db/seed.ts",
-    "db:seed2": "tsx --env-file=.env src/lib/server/db/seed_v2.ts",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes"
+    "auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes",
+    "test": "vp test",
+    "test:watch": "vp test",
+    "test:coverage": "vp test run --coverage",
+    "test:db:setup": "tsx --env-file=.env.test db/reset.ts",
+    "test:db:seed": "tsx --env-file=.env.test db/seed.ts",
+    "test:integration": "vp test run tests/integration"
   },
   "dependencies": {
     "@lucide/svelte": "^1.78.0",
@@ -37,6 +42,7 @@
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "catalog:",
     "auth": "^1.7.27",
     "better-auth": "^1.7.27",
     "daisyui": "^5.8.2",
@@ -53,7 +59,8 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vite": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "devEngines": {
     "packageManager": {

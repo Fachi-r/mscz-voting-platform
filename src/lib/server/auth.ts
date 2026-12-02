@@ -7,12 +7,12 @@ import {
   ORIGIN,
 } from "$app/env/private";
 
-import { db } from "#lib/server/db/index.ts";
 import { getRequestEvent } from "$app/server";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { betterAuth } from "better-auth/minimal";
 import { admin } from "better-auth/plugins";
 import { sveltekitCookies } from "better-auth/svelte-kit";
+import { db } from "./db";
 
 export const auth = betterAuth({
   baseURL: ORIGIN,
