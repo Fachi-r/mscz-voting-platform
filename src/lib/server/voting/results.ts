@@ -91,8 +91,7 @@ export async function loadElectionResults(electionId: number): Promise<PollResul
     const pollCands = cands.filter((c) => c.pollId === poll.id);
     const seats = poll.maxSelections;
 
-    const unopposed =
-      pollCands.length > 0 && pollCands.every((c) => c.status === "elected_unopposed");
+    const unopposed = pollCands.length > 0 && pollCands.length <= seats;
     if (unopposed) {
       return {
         pollId: poll.id,

@@ -24,6 +24,6 @@ vite.config.ts.timestamp-*
 
 # dotenv environment variable files
 /drizzle
-/repomix-output.xml
+repomix-output.xml
 .vitest/
 /coverage
