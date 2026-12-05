@@ -2,6 +2,11 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { polls, candidates, votes, ballots } from "../db/schema";
+import { candidateName } from "../../candidate-name";
+import { STANDING_STATUSES, isUnopposed } from "./ballot-rules";
+
+// Re-exported for backwards compatibility; the implementation is client-safe and lives outside server/.
+export { candidateName };
 
 export type RowStatus = "elected" | "tied" | "";
 
@@ -24,12 +29,6 @@ export interface PollResult {
     pct: number;
     status: RowStatus;
   }[];
-}
-
-/** Display name for a candidate. Client-safe: takes only the name columns. */
-export function candidateName(c: { name?: string; surname?: string; givenNames?: string }): string {
-  if (c.givenNames && c.surname) return `${c.givenNames} ${c.surname}`;
-  return c.name || "Unknown Candidate";
 }
 
 /**
@@ -61,10 +60,7 @@ export async function loadElectionResults(electionId: number): Promise<PollResul
     })
     .from(candidates)
     .where(
-      and(
-        inArray(candidates.pollId, pollIds),
-        inArray(candidates.status, ["valid", "elected_unopposed"]),
-      ),
+      and(inArray(candidates.pollId, pollIds), inArray(candidates.status, [...STANDING_STATUSES])),
     )
     .orderBy(asc(candidates.id));
 
@@ -87,13 +83,17 @@ export async function loadElectionResults(electionId: number): Promise<PollResul
   const tallyMap = new Map(tallies.map((t) => [`${t.pollId}:${t.candidateId}`, t.total]));
   const ballotMap = new Map(ballotCounts.map((b) => [b.pollId, b.total]));
 
-  return pollList.map((poll): PollResult => {
+  const results: PollResult[] = [];
+  for (const poll of pollList) {
     const pollCands = cands.filter((c) => c.pollId === poll.id);
     const seats = poll.maxSelections;
 
-    const unopposed = pollCands.length > 0 && pollCands.length <= seats;
-    if (unopposed) {
-      return {
+    // Polls nobody stood in are omitted entirely (no empty rows).
+    if (pollCands.length === 0) continue;
+
+    // R-2: standing candidates <= seats => everyone is seated without a ballot.
+    if (isUnopposed(pollCands.length, seats)) {
+      results.push({
         pollId: poll.id,
         position: poll.position,
         seats,
@@ -110,7 +110,8 @@ export async function loadElectionResults(electionId: number): Promise<PollResul
           pct: 0,
           status: "elected",
         })),
-      };
+      });
+      continue;
     }
 
     const ballotTotal = ballotMap.get(poll.id) ?? 0;
@@ -127,7 +128,7 @@ export async function loadElectionResults(electionId: number): Promise<PollResul
     const tie = cutoff !== undefined && cutoff > 0 && next === cutoff;
     const totalVotes = sorted.reduce((n, r) => n + r.votes, 0);
 
-    return {
+    results.push({
       pollId: poll.id,
       position: poll.position,
       seats,
@@ -139,7 +140,8 @@ export async function loadElectionResults(electionId: number): Promise<PollResul
       unopposed: false,
       rows: sorted.map((r, i) => ({
         ...r,
-        pct: ballotTotal > 0 ? Math.round((r.votes / ballotTotal) * 1000) / 10 : 0,
+        // R-8: share of the maximum possible mandate = votes / (ballots x seats), 1 decimal.
+        pct: ballotTotal > 0 ? Math.round((r.votes * 1000) / (ballotTotal * seats)) / 10 : 0,
         status:
           r.votes > 0 && tie && r.votes === cutoff
             ? "tied"
@@ -147,6 +149,7 @@ export async function loadElectionResults(electionId: number): Promise<PollResul
               ? "elected"
               : "",
       })),
-    };
-  });
+    });
+  }
+  return results;
 }

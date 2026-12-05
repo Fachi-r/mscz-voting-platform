@@ -20,7 +20,7 @@ export * from "./auth.schema";
 
 // ---------------------------------------------------------------------------
 // Elections: one voting window containing several polls (Chair, Deputy, Committee).
-// A runoff is simply a new election containing the tied polls.
+// A runoff is a new election (isRunoff = true) containing only the tied polls.
 // ---------------------------------------------------------------------------
 export const elections = pgTable(
   "elections",
@@ -31,11 +31,27 @@ export const elections = pgTable(
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     isClosed: boolean("is_closed").default(false).notNull(),
+    // Runoff lineage lives on the election: every poll inside a runoff election IS a runoff poll.
+    isRunoff: boolean("is_runoff").default(false).notNull(),
+    runoffOfElectionId: integer("runoff_of_election_id").references(
+      (): AnyPgColumn => elections.id,
+      { onDelete: "restrict" },
+    ),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     check("elections_window_chk", sql`${table.endsAt} > ${table.startsAt}`),
+    check(
+      "elections_runoff_chk",
+      sql`(${table.isRunoff} = false AND ${table.runoffOfElectionId} IS NULL)
+       OR (${table.isRunoff} = true  AND ${table.runoffOfElectionId} IS NOT NULL)`,
+    ),
+    check(
+      "elections_runoff_not_self_chk",
+      sql`${table.runoffOfElectionId} IS NULL OR ${table.runoffOfElectionId} <> ${table.id}`,
+    ),
     index("elections_status_endsAt_idx").on(table.isClosed, table.endsAt),
+    index("elections_runoffOf_idx").on(table.runoffOfElectionId),
   ],
 );
 
@@ -54,20 +70,10 @@ export const polls = pgTable(
     description: text("description"),
     maxSelections: integer("max_selections").default(1).notNull(),
     displayOrder: integer("display_order").default(0).notNull(),
-    isRunoff: boolean("is_runoff").default(false).notNull(),
-    runoffOfPollId: integer("runoff_of_poll_id").references((): AnyPgColumn => polls.id, {
-      onDelete: "restrict",
-    }),
   },
   (table) => [
     unique("polls_election_position_unique").on(table.electionId, table.position),
     check("polls_max_selections_chk", sql`${table.maxSelections} >= 1`),
-    check(
-      "polls_runoff_chk",
-      sql`(${table.isRunoff} = false AND ${table.runoffOfPollId} IS NULL)
-       OR (${table.isRunoff} = true  AND ${table.runoffOfPollId} IS NOT NULL)`,
-    ),
-    index("polls_runoffOf_idx").on(table.runoffOfPollId),
   ],
 );
 
@@ -133,7 +139,15 @@ export const candidates = pgTable(
     ),
     check(
       "candidates_invalid_reason_chk",
-      sql`(${table.status} <> 'invalid') OR (${table.invalidReason} IS NOT NULL)`,
+      sql`(${table.status} <> 'invalid')
+       OR (${table.invalidReason} IS NOT NULL AND btrim(${table.invalidReason}) <> '')`,
+    ),
+    // Defense in depth: the app layer gives friendly errors, but even raw SQL cannot
+    // produce a ballot-eligible candidate who declared themselves ineligible.
+    check(
+      "candidates_valid_eligible_chk",
+      sql`${table.status} NOT IN ('valid','elected_unopposed')
+       OR (${table.isPaidUp} AND ${table.isContinuousMember2Years})`,
     ),
   ],
 );
@@ -186,8 +200,14 @@ export const votes = pgTable(
 // ---------------------------------------------------------------------------
 // Relations
 // ---------------------------------------------------------------------------
-export const electionsRelations = relations(elections, ({ many }) => ({
+export const electionsRelations = relations(elections, ({ one, many }) => ({
   polls: many(polls),
+  runoffOf: one(elections, {
+    fields: [elections.runoffOfElectionId],
+    references: [elections.id],
+    relationName: "election_runoff",
+  }),
+  runoffs: many(elections, { relationName: "election_runoff" }),
 }));
 
 export const pollsRelations = relations(polls, ({ one, many }) => ({
@@ -198,12 +218,6 @@ export const pollsRelations = relations(polls, ({ one, many }) => ({
   candidates: many(candidates),
   ballots: many(ballots),
   votes: many(votes),
-  runoffOf: one(polls, {
-    fields: [polls.runoffOfPollId],
-    references: [polls.id],
-    relationName: "poll_runoff",
-  }),
-  runoffs: many(polls, { relationName: "poll_runoff" }),
 }));
 
 export const candidatesRelations = relations(candidates, ({ one, many }) => ({

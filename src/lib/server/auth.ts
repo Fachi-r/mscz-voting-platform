@@ -7,12 +7,14 @@ import {
   ORIGIN,
 } from "$app/env/private";
 
+import { db } from "#lib/server/db/index.ts";
 import { getRequestEvent } from "$app/server";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { betterAuth } from "better-auth/minimal";
 import { admin } from "better-auth/plugins";
 import { sveltekitCookies } from "better-auth/svelte-kit";
-import { db } from "./db";
+import { ac, roles } from "#lib/permissions.ts";
+import { ADMIN_ROLES, ROLE } from "#lib/roles.ts";
 
 export const auth = betterAuth({
   baseURL: ORIGIN,
@@ -44,7 +46,10 @@ export const auth = betterAuth({
   },
   plugins: [
     admin({
-      defaultRole: "voter",
+      defaultRole: ROLE.voter,
+      adminRoles: [...ADMIN_ROLES],
+      ac,
+      roles,
     }),
     sveltekitCookies(getRequestEvent), // make sure this is the last plugin in the array
   ],

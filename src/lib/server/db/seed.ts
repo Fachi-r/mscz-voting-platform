@@ -8,6 +8,7 @@ import postgres from "postgres";
 import { sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import * as schema from "./schema";
+import { isContested } from "../voting/ballot-rules";
 
 if (process.env.NODE_ENV === "production") {
   throw new Error("Refusing to seed: NODE_ENV is production.");
@@ -91,7 +92,8 @@ const PEOPLE = [
   },
 ];
 
-type Status = "valid" | "invalid" | "submitted" | "elected_unopposed";
+// `elected_unopposed` is no longer seeded: unopposed is computed (R-2), not stored.
+type Status = "valid" | "invalid" | "submitted" | "under_review";
 
 async function main() {
   const rand = mulberry32(2026);
@@ -109,6 +111,15 @@ async function main() {
   const hashedPassword = await hashPassword("password123");
 
   const testAccounts: (typeof schema.user.$inferInsert)[] = [
+    {
+      id: "seed-super-admin",
+      name: "Super Admin",
+      email: "superadmin@example.com",
+      nrc: "100000/10/1",
+      isVerified: true,
+      role: "super_admin",
+      msczMembershipNumber: "MSCZ-2024-SUPER",
+    },
     {
       id: ADMIN_ID,
       name: "Admin User",
@@ -199,7 +210,8 @@ async function main() {
       },
       {
         title: "2027 Annual General Election (upcoming)",
-        description: "Not open yet. Deputy Chair has a single candidate (unopposed).",
+        description:
+          "Not open yet. Deputy Chair (1 candidate) and Committee (3 candidates for 3 seats) are unopposed under R-2.",
         startsAt: new Date(now + 10 * DAY),
         endsAt: new Date(now + 17 * DAY),
         isClosed: false,
@@ -305,7 +317,7 @@ async function main() {
         [1, "valid"],
       ],
     ],
-    [upcoming, "Deputy Chair", [[3, "elected_unopposed"]]],
+    [upcoming, "Deputy Chair", [[3, "valid"]]],
     [
       upcoming,
       "Committee Member",
@@ -355,13 +367,13 @@ async function main() {
     opts: { turnout: number; tiePollId?: number },
   ) {
     const electionPolls = insertedPolls.filter((p) => p.electionId === election.id);
-    // Same rule as castBallot: only polls with at least one VALID candidate
+    // Same rule as castBallot: only CONTESTED polls (valid candidates > seats) are on the ballot
     const ballotPolls = electionPolls
       .map((poll) => ({
         poll,
         valid: insertedCandidates.filter((c) => c.pollId === poll.id && c.status === "valid"),
       }))
-      .filter((x) => x.valid.length > 0);
+      .filter((x) => isContested(x.valid.length, x.poll.maxSelections));
 
     let turnout = voterIds.filter(() => rand() <= opts.turnout);
     if (opts.tiePollId !== undefined && turnout.length % 2 === 1) turnout = turnout.slice(0, -1);
@@ -424,7 +436,7 @@ async function main() {
   console.log("\nTest logins (password: password123):");
   for (const a of testAccounts)
     console.log(
-      `  ${a.email.padEnd(24)} ${a.role?.padEnd(6)} nrc=${a.nrc ?? "none"} verified=${a.isVerified}`,
+      `  ${a.email.padEnd(24)} ${a.role?.padEnd(11)} nrc=${a.nrc ?? "none"} verified=${a.isVerified}`,
     );
 
   await client.end();
