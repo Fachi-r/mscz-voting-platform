@@ -26,38 +26,38 @@
     "auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes",
     "test": "vp test",
     "test:watch": "vp test --watch",
+    "test:unit": "vp test run tests/unit",
+    "test:integration": "vp test run tests/integration",
     "test:coverage": "vp test run --coverage",
     "test:db:push": "vpx --env-file=.env.test ./node_modules/drizzle-kit/bin.cjs push",
     "test:db:setup": "vpx --env-file=.env.test src/lib/server/db/reset.ts",
-    "test:db:seed": "vpx --env-file=.env.test src/lib/server/db/seed.ts",
-    "test:integration": "vp test run tests/integration",
-    "test:unit": "vp test run tests/unit"
+    "test:db:seed": "vpx --env-file=.env.test src/lib/server/db/seed.ts"
   },
   "dependencies": {
-    "@lucide/svelte": "^1.78.0",
+    "@lucide/svelte": "^1.87.0",
     "theme-change": "^3.0.4"
   },
   "devDependencies": {
     "@sveltejs/adapter-auto": "^8.0.1",
-    "@sveltejs/kit": "^3.4.0",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "catalog:",
-    "auth": "^1.7.27",
-    "better-auth": "^1.7.27",
-    "daisyui": "^5.8.2",
+    "auth": "^1.7.29",
+    "better-auth": "^1.7.29",
+    "daisyui": "^5.8.3",
     "dotenv-cli": "^11.1.0",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
     "drizzle-seed": "^0.3.1",
     "eslint-plugin-svelte": "^3.24.1",
-    "globals": "^17.14.0",
-    "postgres": "^3.4.9",
+    "globals": "^17.15.0",
+    "postgres": "^3.4.10",
     "repomix": "^1.19.0",
-    "svelte": "^5.59.1",
-    "svelte-check": "^4.7.8",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
@@ -68,7 +68,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.21.0",
+      "version": "12.26.0",
       "onFail": "download"
     }
   }
