@@ -4,9 +4,7 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
 export default defineConfig(({ mode }) => {
-  if (mode === "test") {
-    Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
-  }
+  Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
 
   return {
     staged: {
