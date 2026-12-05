@@ -3,8 +3,10 @@ import adapter from "@sveltejs/adapter-auto";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
-export default defineConfig(() => {
-  const env = loadEnv("test", ".env.test");
+export default defineConfig(({ mode }) => {
+  if (mode === "test") {
+    Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
+  }
 
   return {
     staged: {
@@ -142,13 +144,13 @@ export default defineConfig(() => {
             environment: "node",
             include: ["tests/**/*.{test,spec}.{js,ts}"],
             exclude: ["tests/**/*.svelte.{test,spec}.{js,ts}"],
-            // globalSetup: ["tests/global-setup.ts"],
-            // setupFiles: ["tests/setup.ts"],
+            globalSetup: ["tests/global-setup.ts"],
+            setupFiles: ["tests/setup.ts"],
             // All integration files share ONE database and TRUNCATE it: files must not run in parallel.
             fileParallelism: false,
             testTimeout: 20_000,
             hookTimeout: 30_000,
-            env: { DATABASE_URL: env.DATABASE_URL ?? "" },
+            env: { DATABASE_URL: process.env.DATABASE_URL },
           },
         },
       ],
