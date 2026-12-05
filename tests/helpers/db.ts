@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { beforeEach } from "vitest";
+import { beforeEach } from "vite-plus/test";
 import { db } from "../../src/lib/server/db";
 import { getPgErrorCode } from "../../src/lib/server/admin";
 import { resetFactories } from "./factories";

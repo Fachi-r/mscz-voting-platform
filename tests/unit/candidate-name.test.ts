@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { candidateName } from "../../src/lib/candidate-name";
 
 /** Display names shown on ballots and result sheets. Must be safe to call from client code. */

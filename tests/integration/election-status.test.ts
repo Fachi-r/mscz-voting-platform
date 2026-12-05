@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { electionStatusSql } from "../../src/lib/server/admin";
 import { elections } from "../../src/lib/server/db/schema";
 import { db, useCleanDb } from "../helpers/db";

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { loadElectionResults } from "../../src/lib/server/voting/results";
 import { candidates } from "../../src/lib/server/db/schema";
 import { db, useCleanDb } from "../helpers/db";

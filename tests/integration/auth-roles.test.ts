@@ -1,5 +1,5 @@
 import { isHttpError, isRedirect } from "@sveltejs/kit";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isBanActive, requireAdmin, requireSuperAdmin } from "../../src/lib/server/admin";
 import { roles } from "../../src/lib/permissions";
 import { ADMIN_ROLES, hasRole, isAdminRole, isSuperAdminRole, ROLE } from "../../src/lib/roles";

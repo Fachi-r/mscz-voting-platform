@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { castBallot, castBallotWithin } from "../../src/lib/server/voting/cast-ballot";
 import { ballots, elections } from "../../src/lib/server/db/schema";
 import { db, queryRows, useCleanDb } from "../helpers/db";

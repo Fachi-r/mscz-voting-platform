@@ -1,4 +1,4 @@
-import { afterAll } from "vitest";
+import { afterAll } from "vite-plus/test";
 import { assertTestDatabase } from "./helpers/assert-test-db";
 import { db } from "../src/lib/server/db";
 
