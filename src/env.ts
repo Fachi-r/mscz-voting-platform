@@ -1,7 +1,7 @@
 import { defineEnvVars } from "@sveltejs/kit/env";
 
 export const variables = defineEnvVars({
-  DATABASE_URL: { description: "The database connection string." },
+  DATABASE_URL: { description: "The database connection string for the local database." },
   ORIGIN: {
     description: "The app origin (base URL), e.g. `http://localhost:5173`.",
   },

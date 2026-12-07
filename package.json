@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@lucide/svelte": "^1.87.0",
+    "@neondatabase/serverless": "^1.2.2",
     "theme-change": "^3.0.4"
   },
   "devDependencies": {

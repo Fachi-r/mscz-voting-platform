@@ -141,7 +141,7 @@ export async function loadElectionResults(electionId: number): Promise<PollResul
       rows: sorted.map((r, i) => ({
         ...r,
         // R-8: share of the maximum possible mandate = votes / (ballots x seats), 1 decimal.
-        pct: ballotTotal > 0 ? Math.round((r.votes * 1000) / (ballotTotal * seats)) / 10 : 0,
+        pct: ballotTotal > 0 ? Math.round((r.votes * 1000) / ballotTotal) / 10 : 0,
         status:
           r.votes > 0 && tie && r.votes === cutoff
             ? "tied"
