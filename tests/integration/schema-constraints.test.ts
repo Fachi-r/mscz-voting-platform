@@ -191,10 +191,15 @@ describe("ballots constraints", () => {
     const a = await createPoll(e.id);
     const b = await createPoll(e.id);
     const u = await createUser();
-    await db.insert(ballots).values([
-      { userId: u.id, pollId: a.id },
-      { userId: u.id, pollId: b.id },
-    ]);
+    const rows = await db
+      .insert(ballots)
+      .values([
+        { userId: u.id, pollId: a.id },
+        { userId: u.id, pollId: b.id },
+      ])
+      .returning();
+
+    expect(rows.length).toBe(2);
   });
 
   it("should refuse to delete a user who has voted", async () => {
@@ -203,7 +208,7 @@ describe("ballots constraints", () => {
     const u = await createUser();
     await db.insert(ballots).values({ userId: u.id, pollId: p.id });
     const err = await captureDbError(db.delete(user).where(eq(user.id, u.id)));
-    expect(err.code).toBe(PG.FOREIGN_KEY);
+    expect(err.code).toBe(PG.RESTRICTED);
   });
 });
 
@@ -245,7 +250,7 @@ describe("votes constraints", () => {
     const c = await createCandidate(p.id);
     await db.insert(votes).values({ pollId: p.id, candidateId: c.id });
     const err = await captureDbError(db.delete(candidates).where(eq(candidates.id, c.id)));
-    expect(err.code).toBe(PG.FOREIGN_KEY);
+    expect(err.code).toBe(PG.RESTRICTED);
   });
 
   it("should refuse to delete a poll that has ballots", async () => {
@@ -254,6 +259,6 @@ describe("votes constraints", () => {
     const u = await createUser();
     await db.insert(ballots).values({ userId: u.id, pollId: p.id });
     const err = await captureDbError(db.delete(polls).where(eq(polls.id, p.id)));
-    expect(err.code).toBe(PG.FOREIGN_KEY);
+    expect(err.code).toBe(PG.RESTRICTED);
   });
 });

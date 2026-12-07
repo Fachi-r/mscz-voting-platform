@@ -68,7 +68,7 @@ describe("runoff: delete restriction", () => {
     const parent = await createElection();
     await createElection({ isRunoff: true, runoffOfElectionId: parent.id });
     const err = await captureDbError(db.delete(elections).where(eq(elections.id, parent.id)));
-    expect(err.code).toBe(PG.FOREIGN_KEY);
+    expect(err.code).toBe(PG.RESTRICTED);
     expect(err.constraint).toMatch(/runoff_of_election_id/);
   });
 

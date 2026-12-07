@@ -47,6 +47,7 @@ export async function captureDbError(p: PromiseLike<unknown>) {
 
 export const PG = {
   FOREIGN_KEY: "23503",
+  RESTRICTED: "23001",
   UNIQUE: "23505",
   CHECK: "23514",
 } as const;

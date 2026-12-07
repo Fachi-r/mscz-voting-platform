@@ -16,11 +16,11 @@ export function isBanActive(
 }
 
 /**
- * Defense in depth: hooks.server.ts already gates /admin, but every load and
+ * Defense in depth: `hooks.server.ts` already gates /admin, but every load and
  * action re-checks, so a future routing mistake can't expose admin actions.
  *
- * A ban applies to EVERY role. super_admin is a superset of admin for permissions,
- * but it never bypasses a ban (another super_admin must lift it).
+ * A ban applies to EVERY role. `super_admin` is a superset of admin for permissions,
+ * but it never bypasses a ban (another `super_admin` must lift it).
  */
 export function requireAdmin(locals: App.Locals, now: Date = new Date()): SessionUser {
   const user = locals.user;
