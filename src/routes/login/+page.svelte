@@ -53,7 +53,7 @@
     <!-- Header / Branding -->
     <div class="mb-8 text-center">
       <div class="mb-4 inline-flex aspect-square h-16">
-        <img src="logo.png" alt="mcsz logo" />
+        <img src="/logo.svg" alt="mcsz logo" />
       </div>
       <h1 class="text-3xl font-bold text-base-content">MSCZ Voting Portal</h1>
       <p class="mt-2 text-base-content/60">

@@ -82,7 +82,7 @@
 
         <!-- Additional Content Slot -->
         {#if children}
-          <div class="mt-6 w-full px-14">
+          <div class="mt-6 w-full md:px-14">
             {@render children()}
           </div>
         {/if}
