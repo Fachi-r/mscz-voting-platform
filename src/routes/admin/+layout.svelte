@@ -173,9 +173,10 @@
       <!-- Sidebar Header -->
       <div class="border-b border-base-300 p-3">
         <a href="/admin" class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-            <ShieldCheck />
+          <div class="logo aspect-square w-10">
+            <img src="/logo.svg" alt="mscz logo" />
           </div>
+
           <div>
             <div class="text-lg font-bold">MSCZ Admin</div>
             <div class="text-xs text-base-content/60">Returning Officer Portal</div>

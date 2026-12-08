@@ -29,7 +29,7 @@
     <div class="flex-1">
       <a href="/" class="flex items-center gap-2 text-xl font-bold">
         <div class="logo aspect-square w-10">
-          <img src="logo.png" alt="mscz logo" />
+          <img src="/logo.svg" alt="mscz logo" />
         </div>
         <div class="flex flex-col items-start leading-none">
           <span class="text-base">MSCZ</span>

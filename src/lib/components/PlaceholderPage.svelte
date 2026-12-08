@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Construction, FileText, Mail, ShieldCheck, setLucideProps } from "@lucide/svelte";
+  import { Construction, FileText, setLucideProps } from "@lucide/svelte";
   import type { Snippet } from "svelte";
   import DotPattern from "./DotPattern.svelte";
 
@@ -33,7 +33,7 @@
     <!-- Header / Branding -->
     <div class="mb-8 text-center">
       <div class="mb-4 inline-flex aspect-square h-16">
-        <img src="logo.png" alt="mcsz logo" />
+        <img src="/logo.svg" alt="mscz logo" />
       </div>
 
       <h1 class="text-3xl font-bold text-base-content">MSCZ Voting Portal</h1>
