@@ -1,6 +1,6 @@
 <script>
   import { Moon, Sun } from "@lucide/svelte";
-  const darkTheme = "dim";
+  const darkTheme = "corporate";
 </script>
 
 <!-- Theme Toggle -->

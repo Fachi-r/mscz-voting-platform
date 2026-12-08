@@ -6,7 +6,10 @@
 
   let { user }: { user: User } = $props();
 
-  let isAdminRoute = $derived(page.url.pathname.startsWith("/admin"));
+  let isAdminRoute = $derived.by(() => {
+    const path = page.url.pathname;
+    return path.startsWith("/admin") || path.endsWith("/login");
+  });
 
   function getInitials(name: string) {
     const res = name
@@ -24,8 +27,10 @@
     class="navbar sticky top-0 z-50 border-b border-base-300 bg-base-100/90 px-4 shadow-sm backdrop-blur-md md:px-8"
   >
     <div class="flex-1">
-      <a href="/" class="btn gap-2 btn-ghost text-xl font-bold">
-        <span class="text-2xl">🗳️</span>
+      <a href="/" class="flex items-center gap-2 text-xl font-bold">
+        <div class="logo aspect-square w-10">
+          <img src="logo.png" alt="mscz logo" />
+        </div>
         <div class="flex flex-col items-start leading-none">
           <span class="text-base">MSCZ</span>
           <span class="text-xs font-normal text-base-content/60">Voting Portal</span>
