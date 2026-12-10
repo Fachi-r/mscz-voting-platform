@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import adapter from "@sveltejs/adapter-vercel";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
+import { vercelToolbar } from "@vercel/toolbar/plugins/vite";
 
 export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
@@ -126,6 +127,7 @@ export default defineConfig(({ mode }) => {
         },
         adapter: adapter(),
       }),
+      vercelToolbar(),
     ]),
 
     test: {
