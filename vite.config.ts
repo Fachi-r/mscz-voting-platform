@@ -98,6 +98,7 @@ export default defineConfig(({ mode }) => {
     fmt: {
       singleQuote: false,
       sortPackageJson: true,
+      printWidth: 200,
       sortTailwindcss: {
         stylesheet: "./src/routes/layout.css",
       },
@@ -108,22 +109,14 @@ export default defineConfig(({ mode }) => {
           language: "svelte",
         },
       ],
-      ignorePatterns: [
-        "package-lock.json",
-        "pnpm-lock.yaml",
-        "yarn.lock",
-        "bun.lock",
-        "bun.lockb",
-        "/static/",
-      ],
+      ignorePatterns: ["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", "/static/"],
     },
     plugins: lazyPlugins(() => [
       tailwindcss(),
       sveltekit({
         compilerOptions: {
           // Force runes mode for the project, except for libraries. Can be removed in svelte 6.
-          runes: ({ filename }) =>
-            filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
+          runes: ({ filename }) => (filename.split(/[/\\]/).includes("node_modules") ? undefined : true),
         },
         adapter: adapter(),
       }),
