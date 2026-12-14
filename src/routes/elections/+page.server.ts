@@ -7,25 +7,30 @@ import { desc, eq } from "drizzle-orm";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals }) => {
-  // Adjust "/login" to wherever your sign-in page lives
   if (!locals.user) redirect(303, "/login");
 
-  const list = await db
-    .select({
-      id: elections.id,
-      title: elections.title,
-      startsAt: elections.startsAt,
-      endsAt: elections.endsAt,
-      status: electionStatusSql,
-    })
-    .from(elections)
-    .orderBy(desc(elections.startsAt));
+  const t0 = performance.now();
+  const [list, votedIn] = await Promise.all([
+    db
+      .select({
+        id: elections.id,
+        title: elections.title,
+        startsAt: elections.startsAt,
+        endsAt: elections.endsAt,
+        status: electionStatusSql,
+      })
+      .from(elections)
+      .orderBy(desc(elections.startsAt)),
 
-  const votedIn = await db
-    .selectDistinct({ electionId: polls.electionId })
-    .from(ballots)
-    .innerJoin(polls, eq(ballots.pollId, polls.id))
-    .where(eq(ballots.userId, locals.user.id));
+    db
+      .selectDistinct({ electionId: polls.electionId })
+      .from(ballots)
+      .innerJoin(polls, eq(ballots.pollId, polls.id))
+      .where(eq(ballots.userId, locals.user.id)),
+  ]);
+
+  const dbMs = (performance.now() - t0).toFixed(1);
+  console.log(`[elections load] DB took ${dbMs}ms`);
 
   const votedSet = new Set(votedIn.map((v) => v.electionId));
 

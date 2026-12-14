@@ -5,10 +5,11 @@ import { redirect } from "@sveltejs/kit";
 import { sequence, type Handle } from "@sveltejs/kit/hooks";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 
-// 1. Load the session onto event.locals for every request
+// 1. Load the session onto event.locals and measure its duration
 const loadSession: Handle = async ({ event, resolve }) => {
   if (building) return resolve(event);
 
+  const t0 = performance.now();
   try {
     const session = await auth.api.getSession({
       headers: event.request.headers,
@@ -21,8 +22,19 @@ const loadSession: Handle = async ({ event, resolve }) => {
   } catch (err) {
     console.error("Failed to load session:", err);
   }
+  const sessionMs = (performance.now() - t0).toFixed(1);
 
-  return resolve(event);
+  const t1 = performance.now();
+  const response = await resolve(event);
+  const routeMs = (performance.now() - t1).toFixed(1);
+
+  // Attach timings to the HTTP response headers
+  response.headers.append(
+    "Server-Timing",
+    `session;dur=${sessionMs};desc="BetterAuth getSession", route;dur=${routeMs};desc="Route + Load"`,
+  );
+
+  return response;
 };
 
 // 2. Gate /admin routes. Role is checked server-side on every request.

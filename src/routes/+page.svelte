@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Eye, Lock, Zap } from "@lucide/svelte";
+  import { Eye, Lock, setLucideProps, ShieldLock, Vote, Zap } from "@lucide/svelte";
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
 
@@ -38,6 +38,10 @@
       desc: "Live, anonymized participation metrics for election administrators.",
     },
   ];
+
+  setLucideProps({
+    size: 20,
+  });
 </script>
 
 <svelte:head>
@@ -71,10 +75,12 @@
           >. Ensuring integrity, anonymity, and accessibility for all accredited members.
         </p>
         <div class="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
-          <a href="/elections" class="btn gap-2 shadow-lg shadow-primary/20 btn-lg btn-primary">
-            🗳️ Cast Your Vote
+          <a href="/elections" class="btn gap-3 shadow-lg shadow-primary/20 btn-lg btn-primary">
+            <Vote /> Cast Your Vote
           </a>
-          <a href="/admin" class="btn gap-2 btn-outline btn-lg"> 🛡️ Administration Portal </a>
+          <a href="/admin" class="btn gap-3 btn-outline btn-lg">
+            <ShieldLock /> Administration Portal
+          </a>
         </div>
 
         <div
