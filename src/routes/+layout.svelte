@@ -12,10 +12,6 @@
   if (dev) {
     onMount(() => mountVercelToolbar());
   }
-
-  const pageTitle = "MSCZ Voting Portal | 2026 NGB Elections";
-  const url = "https://mscz-voting-platform.vercel.app";
-  const ogImage = "/og-twitter-v2.png";
 </script>
 
 <Navbar user={data.user as User} />

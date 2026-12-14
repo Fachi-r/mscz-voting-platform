@@ -1,16 +1,6 @@
 <script lang="ts">
   import { enhance } from "$app/forms";
-  import {
-    CircleAlert,
-    Eye,
-    EyeOff,
-    Hash,
-    IdCard,
-    Lock,
-    Mail,
-    setLucideProps,
-    User,
-  } from "@lucide/svelte";
+  import { CircleAlert, Eye, EyeOff, Hash, IdCard, Lock, Mail, setLucideProps, User } from "@lucide/svelte";
   import type { ActionData } from "./$types";
   import DotPattern from "#lib/components/DotPattern.svelte";
 
@@ -43,9 +33,7 @@
   <title>Secure Login | MSCZ Voting Portal</title>
 </svelte:head>
 
-<div
-  class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-base-200 p-4"
->
+<div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-base-200 p-4">
   <!-- Subtle background pattern -->
   <DotPattern />
 
@@ -57,9 +45,7 @@
       </div>
       <h1 class="text-3xl font-bold text-base-content">MSCZ Voting Portal</h1>
       <p class="mt-2 text-base-content/60">
-        {activeTab === "login"
-          ? "Welcome back! Please sign in to continue."
-          : "Create your account to get started."}
+        {activeTab === "login" ? "Welcome back! Please sign in to continue." : "Create your account to get started."}
       </p>
     </div>
 
@@ -75,12 +61,7 @@
     <div class="card border border-base-300 bg-base-100 shadow-xl">
       <div class="card-body p-6 md:p-8">
         <!-- Social Login -->
-        <form
-          method="POST"
-          action="?/signInSocial"
-          use:enhance={createSubmitHandler("?/signInSocial")}
-          class="m-0"
-        >
+        <form method="POST" action="?/signInSocial" use:enhance={createSubmitHandler("?/signInSocial")} class="m-0">
           <input type="hidden" name="provider" value="google" />
           <input type="hidden" name="callbackURL" value="/" />
           <button
@@ -102,75 +83,32 @@
 
         <!-- Tab Switcher -->
         <div role="tablist" class="tabs-box mb-6 tabs">
-          <button
-            role="tab"
-            class={["tab flex-1", activeTab === "login" && "tab-active"]}
-            onclick={() => (activeTab = "login")}
-          >
-            Sign In
-          </button>
-          <button
-            role="tab"
-            class={["tab flex-1", activeTab === "signup" && "tab-active"]}
-            onclick={() => (activeTab = "signup")}
-          >
-            Create Account
-          </button>
+          <button role="tab" class={["tab flex-1", activeTab === "login" && "tab-active"]} onclick={() => (activeTab = "login")}> Sign In </button>
+          <button role="tab" class={["tab flex-1", activeTab === "signup" && "tab-active"]} onclick={() => (activeTab = "signup")}> Create Account </button>
         </div>
 
         <!-- Login Form -->
         {#if activeTab === "login"}
-          <form
-            method="POST"
-            action="?/signInEmail"
-            use:enhance={createSubmitHandler("?/signInEmail")}
-            class="grid space-y-4"
-          >
+          <form method="POST" action="?/signInEmail" use:enhance={createSubmitHandler("?/signInEmail")} class="grid space-y-4">
             <div>
               <label class="label" for="email">
                 <span class="label-text font-medium">Email Address</span>
               </label>
               <div class="input flex items-center gap-2 focus-within:outline-primary/50">
                 <Mail class="size-4 opacity-50" />
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="name@mscz.org.zm"
-                  class="grow bg-transparent"
-                  autocomplete="email"
-                  required
-                />
+                <input type="email" name="email" placeholder="name@mscz.org.zm" class="grow bg-transparent" autocomplete="email" required />
               </div>
             </div>
 
             <div>
               <div class="label">
                 <span class="label-text font-medium">Password</span>
-                <a
-                  href="/forgot-password"
-                  class="label-text-alt link link-primary hover:link-secondary"
-                >
-                  Forgot password?
-                </a>
+                <a href="/forgot-password" class="label-text-alt link link-primary hover:link-secondary"> Forgot password? </a>
               </div>
-              <label
-                class="input-bordered input flex items-center gap-2 focus-within:outline focus-within:outline-primary/50"
-              >
+              <label class="input-bordered input flex items-center gap-2 focus-within:outline focus-within:outline-primary/50">
                 <Lock class="size-4 opacity-50" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  placeholder="••••••••"
-                  class="grow bg-transparent"
-                  autocomplete="current-password"
-                  required
-                />
-                <button
-                  type="button"
-                  class="btn btn-circle btn-ghost btn-xs"
-                  onclick={() => (showPassword = !showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
+                <input type={showPassword ? "text" : "password"} name="password" placeholder="••••••••" class="grow bg-transparent" autocomplete="current-password" required />
+                <button type="button" class="btn btn-circle btn-ghost btn-xs" onclick={() => (showPassword = !showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}>
                   {#if showPassword}
                     <EyeOff class="size-4" />
                   {:else}
@@ -181,22 +119,11 @@
             </div>
 
             <div class="flex items-center gap-2">
-              <input
-                type="checkbox"
-                name="remember"
-                class="checkbox checkbox-sm checkbox-primary"
-                id="remember"
-              />
-              <label for="remember" class="label-text cursor-pointer">
-                Remember me for 30 days
-              </label>
+              <input type="checkbox" name="remember" class="checkbox checkbox-sm checkbox-primary" id="remember" />
+              <label for="remember" class="label-text cursor-pointer"> Remember me for 30 days </label>
             </div>
 
-            <button
-              type="submit"
-              class="btn mt-2 w-full shadow-lg shadow-primary/20 btn-primary"
-              disabled={isSubmitting && submittingAction === "?/signInEmail"}
-            >
+            <button type="submit" class="btn mt-2 w-full shadow-lg shadow-primary/20 btn-primary" disabled={isSubmitting && submittingAction === "?/signInEmail"}>
               {#if isSubmitting && submittingAction === "?/signInEmail"}
                 <span class="loading loading-sm loading-spinner"></span>
                 Signing In...
@@ -207,39 +134,19 @@
 
             <p class="mt-4 text-center text-sm text-base-content/60">
               Don't have an account?
-              <button
-                type="button"
-                class="link font-medium link-primary"
-                onclick={() => (activeTab = "signup")}
-              >
-                Create one now
-              </button>
+              <button type="button" class="link font-medium link-primary" onclick={() => (activeTab = "signup")}> Create one now </button>
             </p>
           </form>
         {:else}
           <!-- Signup Form -->
-          <form
-            method="POST"
-            action="?/signUpEmail"
-            use:enhance={createSubmitHandler("?/signUpEmail")}
-            class="grid space-y-4"
-          >
+          <form method="POST" action="?/signUpEmail" use:enhance={createSubmitHandler("?/signUpEmail")} class="grid space-y-4">
             <div>
               <label class="label" for="name">
                 <span class="label-text font-medium">Full Name</span>
               </label>
-              <label
-                class="input-bordered input flex items-center gap-2 focus-within:outline-2 focus-within:outline-primary/50"
-              >
+              <label class="input-bordered input flex items-center gap-2 focus-within:outline-2 focus-within:outline-primary/50">
                 <User class="size-4 opacity-50" />
-                <input
-                  type="text"
-                  name="name"
-                  placeholder="John Doe"
-                  class="grow bg-transparent"
-                  autocomplete="name"
-                  required
-                />
+                <input type="text" name="name" placeholder="John Doe" class="grow bg-transparent" autocomplete="name" required />
               </label>
             </div>
 
@@ -247,18 +154,9 @@
               <label class="label" for="email">
                 <span class="label-text font-medium">Email Address</span>
               </label>
-              <div
-                class="input-bordered input flex items-center gap-2 focus-within:outline-primary/50"
-              >
+              <div class="input-bordered input flex items-center gap-2 focus-within:outline-primary/50">
                 <Mail class="size-4 opacity-50" />
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="name@mscz.org.zm"
-                  class="grow bg-transparent"
-                  autocomplete="email"
-                  required
-                />
+                <input type="email" name="email" placeholder="name@mscz.org.zm" class="grow bg-transparent" autocomplete="email" required />
               </div>
             </div>
 
@@ -267,25 +165,10 @@
                 <span class="label-text font-medium">Password</span>
                 <span class="label-text-alt text-base-content/40"> At least 8 characters </span>
               </label>
-              <div
-                class="input-bordered input flex items-center gap-2 focus-within:outline-primary/50"
-              >
+              <div class="input-bordered input flex items-center gap-2 focus-within:outline-primary/50">
                 <Lock class="size-4 opacity-50" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  placeholder="••••••••"
-                  class="grow bg-transparent"
-                  autocomplete="new-password"
-                  required
-                  minlength="8"
-                />
-                <button
-                  type="button"
-                  class="btn btn-circle btn-ghost btn-xs"
-                  onclick={() => (showPassword = !showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
+                <input type={showPassword ? "text" : "password"} name="password" placeholder="••••••••" class="grow bg-transparent" autocomplete="new-password" required minlength="8" />
+                <button type="button" class="btn btn-circle btn-ghost btn-xs" onclick={() => (showPassword = !showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}>
                   {#if showPassword}
                     <EyeOff class="size-4" />
                   {:else}
@@ -300,17 +183,9 @@
                 <label class="label" for="msczMembershipNumber">
                   <span class="label-text font-medium">MSCZ Number</span>
                 </label>
-                <label
-                  class="input-bordered input flex items-center gap-2 focus-within:outline-primary/50"
-                >
+                <label class="input-bordered input flex items-center gap-2 focus-within:outline-primary/50">
                   <IdCard class="size-4 opacity-50" />
-                  <input
-                    type="text"
-                    name="msczMembershipNumber"
-                    placeholder="MSCZ-2021-1234"
-                    class="grow bg-transparent"
-                    required
-                  />
+                  <input type="text" name="msczMembershipNumber" placeholder="MSCZ-2021-1234" class="grow bg-transparent" required />
                 </label>
               </div>
 
@@ -318,29 +193,15 @@
                 <label class="label" for="nrc">
                   <span class="label-text font-medium">NRC Number</span>
                 </label>
-                <label
-                  class="input-bordered input flex items-center gap-2 focus-within:outline-primary/50"
-                >
+                <label class="input-bordered input flex items-center gap-2 focus-within:outline-primary/50">
                   <Hash class="size-4 opacity-50" />
-                  <input
-                    type="text"
-                    name="nrc"
-                    placeholder="123456/78/9"
-                    class="grow bg-transparent"
-                    required
-                  />
+                  <input type="text" name="nrc" placeholder="123456/78/9" class="grow bg-transparent" required />
                 </label>
               </div>
             </div>
 
             <div class="flex items-center gap-2 pt-2">
-              <input
-                type="checkbox"
-                name="terms"
-                class="checkbox mt-0.5 checkbox-sm checkbox-primary"
-                id="terms"
-                required
-              />
+              <input type="checkbox" name="terms" class="checkbox mt-0.5 checkbox-sm checkbox-primary" id="terms" required />
               <label for="terms" class="label-text cursor-pointer text-sm">
                 I agree to the
                 <a href="/terms" class="link link-primary">Terms of Service</a>
@@ -349,11 +210,7 @@
               </label>
             </div>
 
-            <button
-              type="submit"
-              class="btn mt-2 w-full shadow-lg shadow-primary/20 btn-primary"
-              disabled={isSubmitting && submittingAction === "?/signUpEmail"}
-            >
+            <button type="submit" class="btn mt-2 w-full shadow-lg shadow-primary/20 btn-primary" disabled={isSubmitting && submittingAction === "?/signUpEmail"}>
               {#if isSubmitting && submittingAction === "?/signUpEmail"}
                 <span class="loading loading-sm loading-spinner"></span>
                 Creating Account...
@@ -364,13 +221,7 @@
 
             <p class="mt-4 text-center text-sm text-base-content/60">
               Already have an account?
-              <button
-                type="button"
-                class="link font-medium link-primary"
-                onclick={() => (activeTab = "login")}
-              >
-                Sign in instead
-              </button>
+              <button type="button" class="link font-medium link-primary" onclick={() => (activeTab = "login")}> Sign in instead </button>
             </p>
           </form>
         {/if}
@@ -411,5 +262,9 @@
   /* Ensure inputs take full width */
   .input {
     width: 100%;
+  }
+
+  .label {
+    margin-bottom: 0.75rem;
   }
 </style>
