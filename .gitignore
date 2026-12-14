@@ -28,3 +28,4 @@ repomix-output.xml
 .vitest/
 /coverage
 .env*
+/.env.test
