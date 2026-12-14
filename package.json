@@ -37,7 +37,8 @@
     "@lucide/svelte": "^1.87.0",
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/toolbar": "^0.2.9",
-    "theme-change": "^3.0.4"
+    "theme-change": "^3.0.4",
+    "undici": "^8.14.1"
   },
   "devDependencies": {
     "@sveltejs/adapter-vercel": "^7.0.3",

@@ -7,7 +7,7 @@ import { svelteKitHandler } from "better-auth/svelte-kit";
 
 // 1. Load the session onto event.locals and measure its duration
 const loadSession: Handle = async ({ event, resolve }) => {
-  if (building) return resolve(event);
+  if (building || event.url.pathname === "/api/health") return resolve(event);
 
   const t0 = performance.now();
   try {
@@ -29,10 +29,7 @@ const loadSession: Handle = async ({ event, resolve }) => {
   const routeMs = (performance.now() - t1).toFixed(1);
 
   // Attach timings to the HTTP response headers
-  response.headers.append(
-    "Server-Timing",
-    `session;dur=${sessionMs};desc="BetterAuth getSession", route;dur=${routeMs};desc="Route + Load"`,
-  );
+  response.headers.append("Server-Timing", `session;dur=${sessionMs};desc="BetterAuth getSession", route;dur=${routeMs};desc="Route + Load"`);
 
   return response;
 };
@@ -48,7 +45,6 @@ const guardAdmin: Handle = async ({ event, resolve }) => {
 };
 
 // 3. Better Auth's own handler (serves /api/auth/*)
-const betterAuth: Handle = ({ event, resolve }) =>
-  svelteKitHandler({ event, resolve, auth, building });
+const betterAuth: Handle = ({ event, resolve }) => svelteKitHandler({ event, resolve, auth, building });
 
 export const handle: Handle = sequence(loadSession, guardAdmin, betterAuth);

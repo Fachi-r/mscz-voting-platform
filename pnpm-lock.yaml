@@ -213,6 +213,9 @@ importers:
       theme-change:
         specifier: ^3.0.4
         version: 3.0.4
+      undici:
+        specifier: ^8.14.1
+        version: 8.14.1
     devDependencies:
       '@sveltejs/adapter-vercel':
         specifier: ^7.0.3
@@ -3499,6 +3502,10 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
+    engines: {node: '>=22.19.0'}
+
   unicorn-magic@0.4.1:
     resolution: {integrity: sha512-lzlXPoVB0Uy/FvTaUgX39RbixYiSKoc3JSoSf01+0c2B6FR3qdYIPN7Qjo/AV7n6sqLCk0509cT3LRj1oSZ1+A==}
     engines: {node: '>=20'}
@@ -6354,6 +6361,8 @@ snapshots:
     optional: true
 
   undici-types@8.9.0: {}
+
+  undici@8.14.1: {}
 
   unicorn-magic@0.4.1: {}
 
