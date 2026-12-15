@@ -12,20 +12,16 @@
   });
 
   function getInitials(name: string) {
-    const res = name
+    return name
       .split(" ")
       .map((n) => n.charAt(0))
       .join("");
-
-    return res;
   }
 </script>
 
 <!-- Navbar -->
 {#if !isAdminRoute}
-  <nav
-    class="navbar sticky top-0 z-50 border-b border-base-300 bg-base-100/90 px-4 shadow-sm backdrop-blur-md md:px-8"
-  >
+  <nav class="navbar sticky top-0 z-50 border-b border-base-300 bg-base-100/90 px-4 shadow-sm backdrop-blur-md md:px-8">
     <div class="flex-1">
       <a href="/" class="flex items-center gap-2 text-xl font-bold">
         <div class="logo aspect-square w-10">
@@ -47,10 +43,15 @@
         <a href="/login" class="btn btn-primary btn-sm">Returning Officer</a>
       </ul>
     {:else}
+      {@const hasImg = !!user.image}
       <div class="flex gap-2">
-        <div class="avatar avatar-placeholder">
+        <div class={["avatar", !hasImg && "avatar-placeholder"]}>
           <div class="w-8 rounded-full bg-neutral text-neutral-content">
-            <span class="text-sm font-bold uppercase">{getInitials(user.name)}</span>
+            {#if hasImg}
+              <img alt="Profile" src={user.image} />
+            {:else}
+              <span class="text-sm font-bold uppercase">{getInitials(user.name)}</span>
+            {/if}
           </div>
         </div>
         <form method="post" action="/?/signOut" use:enhance>
