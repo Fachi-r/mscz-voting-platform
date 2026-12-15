@@ -1,6 +1,6 @@
 // src/lib/server/voting/cast-ballot.ts
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { db } from "../db";
+import { db, type Tx } from "../db";
 import { user } from "../db/auth.schema";
 import { ballots, candidates, elections, polls, votes } from "../db/schema";
 import { STANDING_STATUSES, isContested } from "./ballot-rules";
@@ -51,20 +51,12 @@ export interface CastBallotInput {
   selections: Record<number, number[]>;
 }
 
-/** The transaction handle drizzle passes to db.transaction callbacks. */
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 /** Shape validation only (no DB). Throws INVALID_SELECTION. */
 function parseSelections(selections: Record<number, number[]>): Map<number, number[]> {
   const chosen = new Map<number, number[]>();
   for (const [rawPollId, ids] of Object.entries(selections)) {
     const pollId = Number(rawPollId);
-    if (
-      !Number.isInteger(pollId) ||
-      pollId <= 0 ||
-      !Array.isArray(ids) ||
-      !ids.every((id) => Number.isInteger(id) && id > 0)
-    ) {
+    if (!Number.isInteger(pollId) || pollId <= 0 || !Array.isArray(ids) || !ids.every((id) => Number.isInteger(id) && id > 0)) {
       throw new BallotError("INVALID_SELECTION", "Your selections could not be read.");
     }
     if (new Set(ids).size !== ids.length) {
@@ -94,11 +86,7 @@ export async function castBallot(input: CastBallotInput): Promise<void> {
  * (b) pin `now()` (it is constant within a transaction) to test exact time boundaries.
  * Application code should call castBallot().
  */
-export async function castBallotWithin(
-  tx: Tx,
-  { userId, electionId, selections }: CastBallotInput,
-  preParsed?: Map<number, number[]>,
-): Promise<void> {
+export async function castBallotWithin(tx: Tx, { userId, electionId, selections }: CastBallotInput, preParsed?: Map<number, number[]>): Promise<void> {
   const chosen = preParsed ?? parseSelections(selections);
 
   // 2. Voter eligibility, read fresh from the DB (not the cached session)
@@ -136,11 +124,7 @@ export async function castBallotWithin(
 
   // 4. Work out the ballot. ORDER BY id gives every concurrent voter the same insert
   //    order for step 6, which rules out deadlocks between double-submits.
-  const electionPolls = await tx
-    .select({ id: polls.id, position: polls.position, maxSelections: polls.maxSelections })
-    .from(polls)
-    .where(eq(polls.electionId, electionId))
-    .orderBy(asc(polls.id));
+  const electionPolls = await tx.select({ id: polls.id, position: polls.position, maxSelections: polls.maxSelections }).from(polls).where(eq(polls.electionId, electionId)).orderBy(asc(polls.id));
 
   const standing = electionPolls.length
     ? await tx
@@ -161,9 +145,7 @@ export async function castBallotWithin(
   const standingCount = new Map<number, number>();
   for (const c of standing) standingCount.set(c.pollId, (standingCount.get(c.pollId) ?? 0) + 1);
 
-  const ballotPolls = electionPolls.filter((p) =>
-    isContested(standingCount.get(p.id) ?? 0, p.maxSelections),
-  );
+  const ballotPolls = electionPolls.filter((p) => isContested(standingCount.get(p.id) ?? 0, p.maxSelections));
 
   if (ballotPolls.length === 0) {
     throw new BallotError("NOTHING_TO_VOTE_ON", "There is nothing to vote on in this election.");
@@ -181,17 +163,11 @@ export async function castBallotWithin(
   for (const poll of ballotPolls) {
     const ids = chosen.get(poll.id) ?? [];
     if (ids.length > poll.maxSelections) {
-      throw new BallotError(
-        "TOO_MANY_SELECTIONS",
-        `You can select at most ${poll.maxSelections} for ${poll.position}.`,
-      );
+      throw new BallotError("TOO_MANY_SELECTIONS", `You can select at most ${poll.maxSelections} for ${poll.position}.`);
     }
     for (const id of ids) {
       if (!validPairs.has(`${poll.id}:${id}`)) {
-        throw new BallotError(
-          "INVALID_SELECTION",
-          `Invalid candidate selected for ${poll.position}.`,
-        );
+        throw new BallotError("INVALID_SELECTION", `Invalid candidate selected for ${poll.position}.`);
       }
     }
   }
@@ -209,9 +185,7 @@ export async function castBallotWithin(
   }
 
   // 7. Choices, with no link back to the voter
-  const voteRows = ballotPolls.flatMap((p) =>
-    (chosen.get(p.id) ?? []).map((candidateId) => ({ pollId: p.id, candidateId })),
-  );
+  const voteRows = ballotPolls.flatMap((p) => (chosen.get(p.id) ?? []).map((candidateId) => ({ pollId: p.id, candidateId })));
   if (voteRows.length > 0) {
     await tx.insert(votes).values(voteRows);
   }

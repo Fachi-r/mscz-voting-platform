@@ -1,29 +1,13 @@
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  BALLOT_ERROR_CODES,
-  BALLOT_ERROR_STATUS,
-  BallotError,
-  castBallot,
-  castBallotWithin,
-  type BallotErrorCode,
-  type CastBallotInput,
-} from "../../src/lib/server/voting/cast-ballot";
+import { BALLOT_ERROR_CODES, BALLOT_ERROR_STATUS, BallotError, castBallot, castBallotWithin, type BallotErrorCode, type CastBallotInput } from "../../src/lib/server/voting/cast-ballot";
 import { ballots, user, votes } from "../../src/lib/server/db/schema";
 import { columnsOf, db, queryRows, useCleanDb } from "../helpers/db";
-import {
-  createCandidate,
-  createContest,
-  createElection,
-  createPoll,
-  createStandardElection,
-  createUser,
-  createVoters,
-} from "../helpers/factories";
+import { createCandidate, createContest, createElection, createPoll, createStandardElection, createUser, createVoters } from "../helpers/factories";
 import { endedWindow, fromNow, HOUR, upcomingWindow } from "../helpers/time";
+import { Tx } from "#lib/server/db/index.ts";
 
-const rejectsWith = (p: Promise<unknown>, code: BallotErrorCode) =>
-  expect(p).rejects.toThrowError(expect.objectContaining({ code, name: "BallotError" }));
+const rejectsWith = (p: Promise<unknown>, code: BallotErrorCode) => expect(p).rejects.toThrowError(expect.objectContaining({ code, name: "BallotError" }));
 
 const counts = async () => ({
   ballots: (await db.select().from(ballots)).length,
@@ -31,10 +15,7 @@ const counts = async () => ({
 });
 
 /** Runs castBallotWithin in a transaction whose now() is pinned by `prepare` statements. */
-async function castInPinnedTx(
-  input: CastBallotInput,
-  prepare: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<unknown>,
-) {
+async function castInPinnedTx(input: CastBallotInput, prepare: (tx: Tx) => Promise<unknown>) {
   return db.transaction(async (tx) => {
     await prepare(tx);
     await castBallotWithin(tx, input);
@@ -53,10 +34,7 @@ describe("castBallot: input validation", () => {
   ])("should reject a %s", async (_l, make) => {
     const { election } = await createStandardElection();
     const voter = await createUser();
-    await rejectsWith(
-      castBallot({ userId: voter.id, electionId: election.id, selections: make() as never }),
-      "INVALID_SELECTION",
-    );
+    await rejectsWith(castBallot({ userId: voter.id, electionId: election.id, selections: make() as never }), "INVALID_SELECTION");
   });
 
   it.each([
@@ -106,10 +84,7 @@ describe("castBallot: input validation", () => {
 
   it("should validate the request shape before touching the database", async () => {
     // The voter does not exist and the election does not exist, yet the shape error wins.
-    await rejectsWith(
-      castBallot({ userId: "ghost", electionId: 424242, selections: { "-1": [1] } }),
-      "INVALID_SELECTION",
-    );
+    await rejectsWith(castBallot({ userId: "ghost", electionId: 424242, selections: { "-1": [1] } }), "INVALID_SELECTION");
   });
 
   it("should write nothing when the request is rejected", async () => {
@@ -187,24 +162,14 @@ describe("castBallot: voter eligibility", () => {
     // now() is constant inside a transaction, so we can make ban_expires equal it exactly.
     const { input } = await setup();
     const v = await createUser({ banned: true });
-    await expect(
-      castInPinnedTx(input(v.id), (tx) =>
-        tx.execute(
-          sql`UPDATE "user" SET ban_expires = (now() AT TIME ZONE 'UTC') WHERE id = ${v.id}`,
-        ),
-      ),
-    ).resolves.toBeUndefined();
+    await expect(castInPinnedTx(input(v.id), (tx) => tx.execute(sql`UPDATE "user" SET ban_expires = (now() AT TIME ZONE 'UTC') WHERE id = ${v.id}`))).resolves.toBeUndefined();
   });
 
   it("should block a ban that expires one microsecond after now()", async () => {
     const { input } = await setup();
     const v = await createUser({ banned: true });
     await rejectsWith(
-      castInPinnedTx(input(v.id), (tx) =>
-        tx.execute(
-          sql`UPDATE "user" SET ban_expires = (now() AT TIME ZONE 'UTC') + interval '1 microsecond' WHERE id = ${v.id}`,
-        ),
-      ),
+      castInPinnedTx(input(v.id), (tx) => tx.execute(sql`UPDATE "user" SET ban_expires = (now() AT TIME ZONE 'UTC') + interval '1 microsecond' WHERE id = ${v.id}`)),
       "BANNED",
     );
   });
@@ -223,37 +188,25 @@ describe("castBallot: election state", () => {
 
   it("should reject an unknown election", async () => {
     const v = await createUser();
-    await rejectsWith(
-      castBallot({ userId: v.id, electionId: 999_999, selections: {} }),
-      "ELECTION_NOT_FOUND",
-    );
+    await rejectsWith(castBallot({ userId: v.id, electionId: 999_999, selections: {} }), "ELECTION_NOT_FOUND");
   });
 
   it("should reject voting before the election starts", async () => {
     const { election } = await createStandardElection(upcomingWindow());
     const v = await createUser();
-    await rejectsWith(
-      castBallot({ userId: v.id, electionId: election.id, selections: {} }),
-      "ELECTION_NOT_OPEN",
-    );
+    await rejectsWith(castBallot({ userId: v.id, electionId: election.id, selections: {} }), "ELECTION_NOT_OPEN");
   });
 
   it("should reject voting after the window ended even if not formally closed", async () => {
     const { election } = await createStandardElection(endedWindow());
     const v = await createUser();
-    await rejectsWith(
-      castBallot({ userId: v.id, electionId: election.id, selections: {} }),
-      "ELECTION_NOT_OPEN",
-    );
+    await rejectsWith(castBallot({ userId: v.id, electionId: election.id, selections: {} }), "ELECTION_NOT_OPEN");
   });
 
   it("should reject voting when isClosed = true even inside the window", async () => {
     const { election } = await createStandardElection({ isClosed: true });
     const v = await createUser();
-    await rejectsWith(
-      castBallot({ userId: v.id, electionId: election.id, selections: {} }),
-      "ELECTION_NOT_OPEN",
-    );
+    await rejectsWith(castBallot({ userId: v.id, electionId: election.id, selections: {} }), "ELECTION_NOT_OPEN");
   });
 
   it("should reject voting if election ends exactly at now()", async () => {
@@ -261,9 +214,7 @@ describe("castBallot: election state", () => {
     const v = await createUser();
     await rejectsWith(
       castInPinnedTx({ userId: v.id, electionId: election.id, selections: {} }, (tx) =>
-        tx.execute(
-          sql`UPDATE elections SET starts_at = now() - interval '1 hour', ends_at = now() WHERE id = ${election.id}`,
-        ),
+        tx.execute(sql`UPDATE elections SET starts_at = now() - interval '1 hour', ends_at = now() WHERE id = ${election.id}`),
       ),
       "ELECTION_NOT_OPEN",
     );
@@ -274,9 +225,7 @@ describe("castBallot: election state", () => {
     const v = await createUser();
     await expect(
       castInPinnedTx({ userId: v.id, electionId: election.id, selections: {} }, (tx) =>
-        tx.execute(
-          sql`UPDATE elections SET starts_at = now(), ends_at = now() + interval '1 hour' WHERE id = ${election.id}`,
-        ),
+        tx.execute(sql`UPDATE elections SET starts_at = now(), ends_at = now() + interval '1 hour' WHERE id = ${election.id}`),
       ),
     ).resolves.toBeUndefined();
   });
@@ -292,10 +241,7 @@ describe("castBallot: nothing to vote on", () => {
   it("should throw NOTHING_TO_VOTE_ON for an election with no polls", async () => {
     const e = await createElection();
     const v = await createUser();
-    await rejectsWith(
-      castBallot({ userId: v.id, electionId: e.id, selections: {} }),
-      "NOTHING_TO_VOTE_ON",
-    );
+    await rejectsWith(castBallot({ userId: v.id, electionId: e.id, selections: {} }), "NOTHING_TO_VOTE_ON");
   });
 
   it("should throw NOTHING_TO_VOTE_ON when no poll has a valid candidate", async () => {
@@ -304,10 +250,7 @@ describe("castBallot: nothing to vote on", () => {
     await createContest(e.id, { candidates: 1, status: "under_review" });
     await createContest(e.id, { candidates: 1, status: "invalid" });
     const v = await createUser();
-    await rejectsWith(
-      castBallot({ userId: v.id, electionId: e.id, selections: {} }),
-      "NOTHING_TO_VOTE_ON",
-    );
+    await rejectsWith(castBallot({ userId: v.id, electionId: e.id, selections: {} }), "NOTHING_TO_VOTE_ON");
     expect(await counts()).toEqual({ ballots: 0, votes: 0 });
   });
 
@@ -317,10 +260,7 @@ describe("castBallot: nothing to vote on", () => {
     await createContest(e.id, { seats: 1, candidates: 1 });
     await createContest(e.id, { seats: 3, candidates: 3 });
     const v = await createUser();
-    await rejectsWith(
-      castBallot({ userId: v.id, electionId: e.id, selections: {} }),
-      "NOTHING_TO_VOTE_ON",
-    );
+    await rejectsWith(castBallot({ userId: v.id, electionId: e.id, selections: {} }), "NOTHING_TO_VOTE_ON");
   });
 });
 
@@ -332,8 +272,7 @@ describe("castBallot: ballot composition", () => {
     const e = await createElection();
     const chair = await createContest(e.id, { seats: 1, candidates: 2 });
     const dead = await createPoll(e.id, { maxSelections: 1 });
-    for (const status of ["submitted", "under_review", "invalid"])
-      await createCandidate(dead.id, { status });
+    for (const status of ["submitted", "under_review", "invalid"]) await createCandidate(dead.id, { status });
     const v = await createUser();
 
     await castBallot({
@@ -395,10 +334,7 @@ describe("castBallot: ballot composition", () => {
     const v = await createUser();
     for (const status of ["invalid", "submitted", "under_review"]) {
       const bad = await createCandidate(p.poll.id, { status });
-      await rejectsWith(
-        castBallot({ userId: v.id, electionId: e.id, selections: { [p.poll.id]: [bad.id] } }),
-        "INVALID_SELECTION",
-      );
+      await rejectsWith(castBallot({ userId: v.id, electionId: e.id, selections: { [p.poll.id]: [bad.id] } }), "INVALID_SELECTION");
     }
   });
 
@@ -550,14 +486,8 @@ describe("castBallot: privileged roles", () => {
     const { election } = await createStandardElection();
     const unverified = await createUser({ role: "admin", isVerified: false });
     const banned = await createUser({ role: "super_admin", banned: true });
-    await rejectsWith(
-      castBallot({ userId: unverified.id, electionId: election.id, selections: {} }),
-      "NOT_VERIFIED",
-    );
-    await rejectsWith(
-      castBallot({ userId: banned.id, electionId: election.id, selections: {} }),
-      "BANNED",
-    );
+    await rejectsWith(castBallot({ userId: unverified.id, electionId: election.id, selections: {} }), "NOT_VERIFIED");
+    await rejectsWith(castBallot({ userId: banned.id, electionId: election.id, selections: {} }), "BANNED");
   });
 });
 
@@ -627,16 +557,12 @@ describe("secret ballot", () => {
 
   it("should have no user column, no timestamp and a random uuid key on votes", async () => {
     expect(await columnsOf("votes")).toEqual(["candidate_id", "id", "poll_id"]);
-    const [idCol] = await queryRows<{ data_type: string }>(
-      sql`SELECT data_type FROM information_schema.columns WHERE table_name = 'votes' AND column_name = 'id'`,
-    );
+    const [idCol] = await queryRows<{ data_type: string }>(sql`SELECT data_type FROM information_schema.columns WHERE table_name = 'votes' AND column_name = 'id'`);
     expect(idCol.data_type).toBe("uuid");
   });
 
   it("should reference only candidates: no foreign key from votes to ballots or user", async () => {
-    const fks = await queryRows<{ ref: string }>(
-      sql`SELECT confrelid::regclass::text AS ref FROM pg_constraint WHERE conrelid = 'votes'::regclass AND contype = 'f'`,
-    );
+    const fks = await queryRows<{ ref: string }>(sql`SELECT confrelid::regclass::text AS ref FROM pg_constraint WHERE conrelid = 'votes'::regclass AND contype = 'f'`);
     expect(fks.map((f) => f.ref)).toEqual(["candidates"]);
   });
 
