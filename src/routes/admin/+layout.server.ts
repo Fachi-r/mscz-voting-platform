@@ -6,3 +6,5 @@ export const load: LayoutServerLoad = ({ locals }) => {
   const admin = requireAdmin(locals);
   return { adminName: admin.name };
 };
+
+export const ssr = false;

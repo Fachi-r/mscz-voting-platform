@@ -1,4 +1,6 @@
 // src/hooks.server.ts
+import { isAdminRole } from "#lib/roles.ts";
+import { isBanActive } from "#lib/server/admin.ts";
 import { auth } from "#lib/server/auth.ts";
 import { building } from "$app/env";
 import { redirect } from "@sveltejs/kit";
@@ -39,7 +41,7 @@ const guardAdmin: Handle = async ({ event, resolve }) => {
   if (event.url.pathname.startsWith("/admin")) {
     const user = event.locals.user;
     if (!user) redirect(303, "/login");
-    if (user.role !== "admin" || user.banned) redirect(303, "/");
+    if (!isAdminRole(user.role) || isBanActive(user)) redirect(303, "/");
   }
   return resolve(event);
 };

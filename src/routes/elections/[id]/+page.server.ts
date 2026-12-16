@@ -7,6 +7,7 @@ import { candidateName } from "#lib/server/voting/results.ts";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
+import { isContested, isUnopposed, STANDING_STATUSES } from "#lib/server/voting/ballot-rules.ts";
 
 function parseId(raw: string): number {
   const id = Number(raw);
@@ -63,12 +64,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
           status: candidates.status,
         })
         .from(candidates)
-        .where(
-          and(
-            inArray(candidates.pollId, pollIds),
-            inArray(candidates.status, ["valid", "elected_unopposed"]),
-          ),
-        )
+        .where(and(inArray(candidates.pollId, pollIds), inArray(candidates.status, [...STANDING_STATUSES])))
         .orderBy(asc(candidates.id))
     : [];
 
@@ -79,24 +75,19 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     qualification: c.highestQualification,
   });
 
-  // Ballot = polls with at least one VALID candidate (mirrors castBallot)
-  const ballotPolls = electionPolls
-    .map((p) => ({
-      ...p,
-      candidates: rows.filter((c) => c.pollId === p.id && c.status === "valid").map(toView),
-    }))
-    .filter((p) => p.candidates.length > 0);
+  // replace both ballotPolls and unopposed blocks with:
+  const ballotPolls: Array<(typeof electionPolls)[number] & { candidates: ReturnType<typeof toView>[] }> = [];
+  const unopposed: { id: number; position: string; candidates: ReturnType<typeof toView>[] }[] = [];
 
-  // Positions decided without a vote
-  const unopposed = electionPolls
-    .map((p) => ({
-      id: p.id,
-      position: p.position,
-      candidates: rows
-        .filter((c) => c.pollId === p.id && c.status === "elected_unopposed")
-        .map(toView),
-    }))
-    .filter((p) => p.candidates.length > 0);
+  for (const p of electionPolls) {
+    const standing = rows.filter((c) => c.pollId === p.id);
+    const view = standing.map(toView);
+    if (isContested(standing.length, p.maxSelections)) {
+      ballotPolls.push({ ...p, candidates: view });
+    } else if (isUnopposed(standing.length, p.maxSelections)) {
+      unopposed.push({ id: p.id, position: p.position, candidates: view });
+    }
+  }
 
   const ballotPollIds = ballotPolls.map((p) => p.id);
   const [existingBallot] = ballotPollIds.length
