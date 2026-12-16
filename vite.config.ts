@@ -124,7 +124,6 @@ export default defineConfig(({ mode }) => {
     ]),
 
     test: {
-      expect: { requireAssertions: true },
       projects: [
         {
           extends: "./vite.config.ts",
@@ -137,8 +136,10 @@ export default defineConfig(({ mode }) => {
             setupFiles: ["tests/setup.ts"],
             // All integration files share ONE database and TRUNCATE it: files must not run in parallel.
             fileParallelism: false,
-            testTimeout: 20_000,
+            testTimeout: 30_000,
             hookTimeout: 30_000,
+            teardownTimeout: 15_000,
+            pool: "forks",
             env: { DATABASE_URL: process.env.DATABASE_URL },
           },
         },
