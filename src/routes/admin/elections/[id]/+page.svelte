@@ -343,7 +343,7 @@
                     />
                     <datalist id="member-pool-{poll.id}">
                       {#each data.memberPool as m}
-                        <option value={m.nrc} label={`${m.givenNames} ${m.surname} (${m.nrc})`} />
+                        <option value={m.nrc} label={`${m.givenNames} ${m.surname} (${m.nrc})`}></option>
                       {/each}
                     </datalist>
                   </div>
