@@ -1,10 +1,72 @@
 <!-- src/routes/admin/elections/[id]/+page.svelte -->
 <script lang="ts">
   import { enhance, type SubmitFunction } from "$app/forms";
-  import { Calendar, CircleAlert, CircleCheck, AlignEndHorizontal, Lock, RefreshCw, Users, Info, Trash, Image, Plus, TriangleAlert, CircleX, Check, FilePen, Clock, Archive } from "@lucide/svelte";
+  import {
+    AlignEndHorizontal,
+    Archive,
+    Calendar,
+    Check,
+    CircleAlert,
+    CircleCheck,
+    CircleX,
+    Clock,
+    FilePen,
+    Image,
+    Info,
+    Lock,
+    Plus,
+    RefreshCw,
+    Search,
+    Trash,
+    TriangleAlert,
+    UserPlus,
+    Users,
+  } from "@lucide/svelte";
   import type { PageProps } from "./$types";
 
   let { data, form }: PageProps = $props();
+
+  // Auto-fill state variables
+  let selectedNrc = $state("");
+  let selectedMember = $derived(data.memberPool.find((m) => m.nrc === selectedNrc));
+
+  let givenNames = $state("");
+  let surname = $state("");
+  let nrc = $state("");
+  let msczMembershipNumber = $state("");
+  let highestQualification = $state("");
+  let image = $state("");
+
+  $effect(() => {
+    if (selectedMember) {
+      givenNames = selectedMember.givenNames;
+      surname = selectedMember.surname;
+      nrc = selectedMember.nrc;
+      msczMembershipNumber = selectedMember.msczMembershipNumber || "";
+      if (selectedMember.highestQualification) highestQualification = selectedMember.highestQualification;
+      if (selectedMember.image) image = selectedMember.image;
+    }
+  });
+
+  function clearForm() {
+    selectedNrc = "";
+    givenNames = "";
+    surname = "";
+    nrc = "";
+    msczMembershipNumber = "";
+    highestQualification = "";
+    image = "";
+  }
+
+  // Automatically clear state variables after successful native form submission
+  const submitCandidate: SubmitFunction = () => {
+    return ({ result, update }) => {
+      if (result.type === "success") {
+        clearForm();
+      }
+      return update({ reset: true });
+    };
+  };
 
   const fmt = new Intl.DateTimeFormat("en-ZM", {
     timeZone: "Africa/Lusaka",
@@ -48,8 +110,6 @@
     if (c.givenNames && c.surname) return `${c.givenNames} ${c.surname}`;
     return c.name || "Unknown Candidate";
   }
-
-  let hasTies = $derived(data.polls.some((p) => p.candidates));
 </script>
 
 <svelte:head>
@@ -260,50 +320,85 @@
 
             <!-- Add Candidate Form -->
             {#if !data.locked}
-              <form method="POST" action="?/addCandidate" use:enhance class="rounded-lg border border-base-300 bg-base-200/50 p-4">
+              {@const formId = `add-candidate-${poll.id}`}
+              <form id={formId} method="POST" action="?/addCandidate" use:enhance={submitCandidate} class="rounded-lg border border-base-300 bg-base-200/50 p-4">
                 <input type="hidden" name="pollId" value={poll.id} />
+
+                <!-- Quick Select Dropdown -->
+                <div class="mb-6 rounded-lg bg-base-100 p-4 ring-1 ring-base-300">
+                  <label class="label py-1" for="member-search-{poll.id}">
+                    <span class="label-text flex items-center gap-2 text-sm font-bold text-primary uppercase">
+                      <UserPlus class="size-4" /> Quick Select Member
+                    </span>
+                  </label>
+                  <div class="relative">
+                    <Search class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-base-content/40" />
+                    <input
+                      id="member-search-{poll.id}"
+                      list="member-pool-{poll.id}"
+                      bind:value={selectedNrc}
+                      placeholder="Search by NRC or Name..."
+                      class="input-bordered input w-full pl-10"
+                      autocomplete="off"
+                    />
+                    <datalist id="member-pool-{poll.id}">
+                      {#each data.memberPool as m}
+                        <option value={m.nrc} label={`${m.givenNames} ${m.surname} (${m.nrc})`} />
+                      {/each}
+                    </datalist>
+                  </div>
+                  {#if selectedMember}
+                    <div class="mt-2 flex items-center justify-between text-xs text-success">
+                      <span
+                        >✓ Auto-filled details for {selectedMember.givenNames}
+                        {selectedMember.surname}</span
+                      >
+                      <button type="button" class="btn btn-ghost text-error btn-xs" onclick={clearForm}> Clear </button>
+                    </div>
+                  {/if}
+                </div>
 
                 <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   <div class="form-control">
-                    <label class="label py-1" for="givenNames">
+                    <label class="label py-1" for="givenNames-{poll.id}">
                       <span class="label-text text-xs font-semibold uppercase">Given Names</span>
                     </label>
-                    <input name="givenNames" required placeholder="e.g., Jane" class="input-bordered input w-full input-sm" />
+                    <input name="givenNames" bind:value={givenNames} required placeholder="e.g., Jane" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">
-                    <label class="label py-1" for="surname">
+                    <label class="label py-1" for="surname-{poll.id}">
                       <span class="label-text text-xs font-semibold uppercase">Surname</span>
                     </label>
-                    <input name="surname" required placeholder="e.g., Mwamba" class="input-bordered input w-full input-sm" />
+                    <input name="surname" bind:value={surname} required placeholder="e.g., Mwamba" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">
-                    <label class="label py-1" for="nrc">
+                    <label class="label py-1" for="nrc-{poll.id}">
                       <span class="label-text text-xs font-semibold uppercase">NRC</span>
                     </label>
-                    <input name="nrc" required placeholder="123456/78/1" class="input-bordered input w-full font-mono input-sm" />
+                    <input name="nrc" bind:value={nrc} required placeholder="123456/78/1" class="input-bordered input w-full font-mono input-sm" />
                   </div>
 
                   <div class="form-control">
-                    <label class="label py-1" for="msczMembershipNumber">
+                    <label class="label py-1" for="msczMembershipNumber-{poll.id}">
                       <span class="label-text text-xs font-semibold uppercase">MSCZ Membership No.</span>
                     </label>
-                    <input name="msczMembershipNumber" required placeholder="e.g., MSCZ-2024-001" class="input-bordered input w-full input-sm" />
+                    <input name="msczMembershipNumber" bind:value={msczMembershipNumber} required placeholder="e.g., MSCZ-2024-001" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">
-                    <label class="label py-1" for="highestQualification">
+                    <label class="label py-1" for="highestQualification-{poll.id}">
                       <span class="label-text text-xs font-semibold uppercase">Highest Qualification</span>
                     </label>
-                    <input name="highestQualification" required placeholder="e.g., Bachelor of Laws" class="input-bordered input w-full input-sm" />
+                    <input name="highestQualification" bind:value={highestQualification} required placeholder="e.g., Bachelor of Laws" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">
-                    <label class="label py-1" for="image">
+                    <label class="label py-1" for="image-{poll.id}">
                       <span class="label-text text-xs font-semibold uppercase">Photo URL (Optional)</span>
                     </label>
-                    <input name="image" type="url" placeholder="https://example.com/photo.jpg" class="input-bordered input w-full input-sm" />
+                    <input name="image" type="url" bind:value={image} placeholder="https://example.com/photo.jpg" class="input-bordered input w-full input-sm" />
                   </div>
                 </div>
 

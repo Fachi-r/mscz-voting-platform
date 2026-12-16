@@ -5,7 +5,7 @@ import { db } from "#lib/server/db/index.ts";
 import { ballots, candidates, elections, polls } from "#lib/server/db/schema.ts";
 import { candidateName, loadElectionResults } from "#lib/server/voting/results.ts";
 import { error, fail, redirect } from "@sveltejs/kit";
-import { and, asc, count, countDistinct, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
 import { createRunoffElection, RunoffError } from "#lib/server/voting/runoff.ts";
 
@@ -151,6 +151,65 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     .from(user)
     .where(and(eq(user.isVerified, true), eq(user.banned, false)));
 
+  const pastCandidates = await db
+    .select({
+      nrc: candidates.nrc,
+      surname: candidates.surname,
+      givenNames: candidates.givenNames,
+      msczMembershipNumber: candidates.msczMembershipNumber,
+      highestQualification: candidates.highestQualification,
+      image: candidates.image,
+    })
+    .from(candidates);
+
+  const verifiedMembers = await db
+    .select({
+      nrc: user.nrc,
+      name: user.name,
+      msczMembershipNumber: user.msczMembershipNumber,
+    })
+    .from(user)
+    .where(and(eq(user.isVerified, true), isNotNull(user.nrc)));
+
+  const candidateMap = new Map<
+    string,
+    {
+      nrc: string;
+      surname: string;
+      givenNames: string;
+      msczMembershipNumber: string | null;
+      highestQualification: string | null;
+      image: string | null;
+    }
+  >();
+
+  for (const c of pastCandidates) {
+    candidateMap.set(c.nrc, {
+      nrc: c.nrc,
+      surname: c.surname,
+      givenNames: c.givenNames,
+      msczMembershipNumber: c.msczMembershipNumber,
+      highestQualification: c.highestQualification,
+      image: c.image,
+    });
+  }
+
+  for (const m of verifiedMembers) {
+    if (!candidateMap.has(m.nrc!)) {
+      const nameParts = m.name.split(" ");
+      candidateMap.set(m.nrc!, {
+        nrc: m.nrc!,
+        surname: nameParts.length > 1 ? nameParts[nameParts.length - 1] : m.name,
+        givenNames: nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : "",
+        msczMembershipNumber: m.msczMembershipNumber,
+        highestQualification: null,
+        image: null,
+      });
+    }
+  }
+
+  const memberPool = Array.from(candidateMap.values()).sort((a, b) => a.surname.localeCompare(b.surname));
+
   const locked = election.isClosed || (turnout?.ballotRows ?? 0) > 0;
 
   // Results are computed ONLY after the election is closed, even for admins.
@@ -170,6 +229,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     eligible: eligible?.n ?? 0,
     locked,
     results,
+    memberPool,
   };
 };
 

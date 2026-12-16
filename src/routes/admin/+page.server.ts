@@ -2,9 +2,9 @@
 import { electionStatusSql, parseLusakaLocal, requireAdmin } from "#lib/server/admin.ts";
 import { user } from "#lib/server/db/auth.schema.ts";
 import { db } from "#lib/server/db/index.ts";
-import { elections, polls } from "#lib/server/db/schema.ts";
+import { elections, polls, votes } from "#lib/server/db/schema.ts";
 import { fail, redirect } from "@sveltejs/kit";
-import { and, count, desc, eq, isNotNull } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
 
 const STANDARD_POSITIONS = [
@@ -14,26 +14,52 @@ const STANDARD_POSITIONS = [
 ];
 
 export const load: PageServerLoad = async ({ locals }) => {
-  requireAdmin(locals);
+  const admin = requireAdmin(locals);
 
-  const electionList = await db
+  const [memberStats, pendingVerification, electionStats, totalVotes] = await Promise.all([
+    db
+      .select({
+        total: count(),
+        verified: count(sql`CASE WHEN ${user.isVerified} = true THEN 1 END`),
+      })
+      .from(user),
+    db
+      .select({ n: count() })
+      .from(user)
+      .where(and(isNotNull(user.nrc), eq(user.isVerified, false), eq(user.banned, false))),
+    db
+      .select({
+        total: count(),
+        open: count(sql`CASE WHEN (${electionStatusSql}) = 'open' THEN 1 END`),
+        upcoming: count(sql`CASE WHEN (${electionStatusSql}) = 'upcoming' THEN 1 END`),
+        closed: count(sql`CASE WHEN (${electionStatusSql}) = 'closed' THEN 1 END`),
+      })
+      .from(elections),
+    db.select({ n: count() }).from(votes),
+  ]);
+
+  const recentElections = await db
     .select({
       id: elections.id,
       title: elections.title,
-      description: elections.description,
       startsAt: elections.startsAt,
       endsAt: elections.endsAt,
       status: electionStatusSql,
     })
     .from(elections)
-    .orderBy(desc(elections.startsAt));
+    .orderBy(desc(elections.startsAt))
+    .limit(5);
 
-  const [pending] = await db
-    .select({ n: count() })
-    .from(user)
-    .where(and(isNotNull(user.nrc), eq(user.isVerified, false), eq(user.banned, false)));
-
-  return { elections: electionList, pendingVerification: pending?.n ?? 0 };
+  return {
+    adminName: admin.name,
+    stats: {
+      members: memberStats[0],
+      pendingVerification: pendingVerification[0]?.n ?? 0,
+      elections: electionStats[0],
+      totalVotes: totalVotes[0]?.n ?? 0,
+    },
+    recentElections,
+  };
 };
 
 export const actions: Actions = {
@@ -60,10 +86,7 @@ export const actions: Actions = {
     }
 
     const id = await db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(elections)
-        .values({ title, description, startsAt, endsAt })
-        .returning({ id: elections.id });
+      const [created] = await tx.insert(elections).values({ title, description, startsAt, endsAt }).returning({ id: elections.id });
 
       if (addStandard) {
         await tx.insert(polls).values(

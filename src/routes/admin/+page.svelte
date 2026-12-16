@@ -1,341 +1,215 @@
 <!-- src/routes/admin/+page.svelte -->
 <script lang="ts">
-  import { enhance } from "$app/forms";
-  import {
-    Archive,
-    ArrowDown,
-    ArrowRight,
-    Calendar,
-    ChevronRight,
-    CircleAlert,
-    CircleCheck,
-    CirclePlus,
-    Clipboard,
-    ClipboardCheck,
-    Clock,
-    Info,
-    List,
-    SquarePen,
-    TriangleAlert,
-  } from "@lucide/svelte";
+  import { Users, ClipboardCheck, UserCheck, CalendarClock, Vote, ArrowRight, Activity, ShieldAlert, TrendingUp, Sparkles } from "@lucide/svelte";
   import type { PageProps } from "./$types";
 
-  let { data, form }: PageProps = $props();
+  let { data }: PageProps = $props();
 
   const fmt = new Intl.DateTimeFormat("en-ZM", {
     timeZone: "Africa/Lusaka",
     dateStyle: "medium",
     timeStyle: "short",
   });
-
-  let isSubmitting = $state(false);
-
-  type StatusConfig = {
-    class: string;
-    icon: typeof Clock;
-  };
-
-  const statusMap: Record<string, StatusConfig> = {
-    draft: { class: "badge-ghost", icon: SquarePen },
-    scheduled: { class: "badge-info", icon: Clock },
-    active: { class: "badge-success", icon: CircleCheck },
-    closed: { class: "badge-warning", icon: CircleAlert },
-    // closed: { class: "badge-neutral", icon: Archive },
-    archived: { class: "badge-neutral", icon: Archive },
-
-    upcoming: { class: "badge-info", icon: Clock },
-    open: { class: "badge-success", icon: CircleCheck },
-    ended: { class: "badge-warning", icon: CircleAlert },
-  };
-
-  function getStatusConfig(status: string): StatusConfig {
-    return statusMap[status.toLowerCase()] || { class: "badge-neutral", icon: Info };
-  }
 </script>
 
 <svelte:head>
-  <title>Admin Dashboard · Elections | MSCZ</title>
+  <title>Admin Dashboard · MSCZ</title>
 </svelte:head>
 
-<!-- Page Header -->
-<div class="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-  <div>
-    <h1 class="flex items-center gap-3 text-3xl font-bold text-base-content">
-      <ClipboardCheck class="size-8 text-primary" />
-      Election Management
+<!-- Hero / Welcome Section -->
+<div class="relative mb-8 overflow-hidden rounded-2xl bg-linear-to-br from-primary/10 via-secondary/10 to-accent/10 p-8 shadow-inner ring-1 ring-base-300">
+  <div class="absolute -top-12 -right-12 opacity-10">
+    <Sparkles class="size-48 text-primary" />
+  </div>
+  <div class="relative z-10">
+    <h1 class="text-3xl font-bold tracking-tight text-base-content md:text-4xl">
+      Welcome back, <span class="text-primary">{data.adminName}</span> 👋
     </h1>
-    <p class="mt-1 text-base-content/60">
-      Create, monitor, and manage all MSCZ internal elections.
+    <p class="mt-2 max-w-2xl text-base-content/70">
+      Here's what's happening with the Media Self-regulation Council of Zambia (MSCZ) today. Manage members, oversee elections, and ensure the integrity of our democratic processes.
     </p>
   </div>
+</div>
 
-  <!-- Quick Stats -->
-  <div class="stats stats-vertical border border-base-300 bg-base-100 shadow md:stats-horizontal">
-    <div class="stat">
-      <div class="stat-title text-xs">Total Elections</div>
-      <div class="stat-value text-2xl text-primary">
-        {data.elections.length}
+<!-- Stats Grid -->
+<div class="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+  <!-- Total Members -->
+  <div class="card bg-base-100 shadow-md ring-1 ring-base-300 transition-transform hover:scale-[1.02]">
+    <div class="card-body p-6">
+      <div class="flex items-center justify-between">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-info/10 text-info">
+          <Users class="size-6" />
+        </div>
+        <span class="badge badge-outline badge-sm badge-info">Total</span>
+      </div>
+      <div class="mt-4">
+        <p class="text-sm font-medium text-base-content/60">Registered Members</p>
+        <p class="text-3xl font-bold text-base-content">
+          {data.stats.members.total}
+        </p>
+      </div>
+      <div class="mt-2 flex items-center gap-2 text-xs text-base-content/50">
+        <UserCheck class="size-3 text-success" />
+        <span>{data.stats.members.verified} verified</span>
       </div>
     </div>
-    <div class="stat">
-      <div class="stat-title text-xs">Active Now</div>
-      <div class="stat-value text-2xl text-success">
-        {data.elections.filter((e) => e.status === "open").length}
+  </div>
+
+  <!-- Active Elections -->
+  <div class="card bg-base-100 shadow-md ring-1 ring-base-300 transition-transform hover:scale-[1.02]">
+    <div class="card-body p-6">
+      <div class="flex items-center justify-between">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-success/10 text-success">
+          <CalendarClock class="size-6" />
+        </div>
+        <span class="badge badge-outline badge-sm badge-success">Live</span>
+      </div>
+      <div class="mt-4">
+        <p class="text-sm font-medium text-base-content/60">Active Elections</p>
+        <p class="text-3xl font-bold text-base-content">
+          {data.stats.elections.open}
+        </p>
+      </div>
+      <div class="mt-2 flex items-center gap-2 text-xs text-base-content/50">
+        <span>{data.stats.elections.upcoming} upcoming</span>
+        <span class="text-base-content/30">•</span>
+        <span>{data.stats.elections.closed} closed</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Total Votes Cast -->
+  <div class="card bg-base-100 shadow-md ring-1 ring-base-300 transition-transform hover:scale-[1.02]">
+    <div class="card-body p-6">
+      <div class="flex items-center justify-between">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <Vote class="size-6" />
+        </div>
+        <span class="badge badge-outline badge-sm badge-primary">Ballots</span>
+      </div>
+      <div class="mt-4">
+        <p class="text-sm font-medium text-base-content/60">Total Votes Cast</p>
+        <p class="text-3xl font-bold text-base-content">
+          {data.stats.totalVotes.toLocaleString()}
+        </p>
+      </div>
+      <div class="mt-2 flex items-center gap-2 text-xs text-base-content/50">
+        <TrendingUp class="size-3" />
+        <span>Across all elections</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending Actions -->
+  <div class="card bg-base-100 shadow-md ring-1 ring-base-300 transition-transform hover:scale-[1.02] {data.stats.pendingVerification > 0 ? 'bg-warning/5 ring-warning/50' : ''}">
+    <div class="card-body p-6">
+      <div class="flex items-center justify-between">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-warning/10 text-warning">
+          <ShieldAlert class="size-6" />
+        </div>
+        {#if data.stats.pendingVerification > 0}
+          <span class="badge animate-pulse badge-sm badge-warning">Action Needed</span>
+        {:else}
+          <span class="badge badge-ghost badge-sm">All Clear</span>
+        {/if}
+      </div>
+      <div class="mt-4">
+        <p class="text-sm font-medium text-base-content/60">Pending Verifications</p>
+        <p class="text-3xl font-bold text-base-content">
+          {data.stats.pendingVerification}
+        </p>
+      </div>
+      <div class="mt-2 text-xs text-base-content/50">
+        {#if data.stats.pendingVerification > 0}
+          Members awaiting NRC review
+        {:else}
+          No pending member reviews
+        {/if}
       </div>
     </div>
   </div>
 </div>
 
-<!-- Pending Verification Alert -->
-{#if data.pendingVerification > 0}
-  <div class="mb-6 alert alert-warning shadow-lg">
-    <TriangleAlert class="size-6 shrink-0 stroke-current" />
-    <div class="flex-1">
-      <h3 class="font-bold">Verification Required</h3>
-      <div class="text-sm">
-        <strong>{data.pendingVerification}</strong>
-        member{data.pendingVerification === 1 ? "" : "s"} awaiting accreditation verification.
-      </div>
-    </div>
-    <a href="/admin/members?filter=pending" class="btn btn-sm btn-warning">
-      Review Now
-      <ArrowRight class="size-4" />
-    </a>
-  </div>
-{/if}
-
-<!-- Elections List -->
-<div class="card mb-8 border border-base-300 bg-base-100 shadow-md">
-  <div class="card-body">
-    <div class="mb-4 flex items-center justify-between">
-      <h2 class="card-title text-xl">
-        <List class="size-5 text-base-content/60" />
-        All Elections
-      </h2>
-      {#if data.elections.length > 0}
-        <div class="badge badge-outline badge-lg">
-          {data.elections.length} total
-        </div>
-      {/if}
-    </div>
-
-    {#if data.elections.length === 0}
-      <!-- Empty State -->
-      <div class="flex flex-col items-center justify-center py-12 text-center">
-        <div class="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-base-200">
-          <Clipboard class="h-10 w-10 text-base-content/40" />
-        </div>
-        <h3 class="mb-2 text-lg font-semibold text-base-content/80">No Elections Yet</h3>
-        <p class="mb-4 max-w-md text-base-content/60">
-          Get started by creating your first election using the form below. You can schedule it for
-          later or start it immediately.
-        </p>
-        <a href="#create-election" class="btn btn-primary btn-sm">
-          Create First Election
-          <ArrowDown class="size-4" />
+<!-- Main Content Grid -->
+<div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
+  <!-- Recent Elections Activity -->
+  <div class="card bg-base-100 shadow-md ring-1 ring-base-300 lg:col-span-2">
+    <div class="card-body">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="card-title flex items-center gap-2 text-xl">
+          <Activity class="size-5 text-primary" />
+          Recent Elections
+        </h2>
+        <a href="/admin/elections" class="btn gap-1 btn-ghost btn-sm">
+          View All <ArrowRight class="size-4" />
         </a>
       </div>
-    {:else}
-      <!-- Elections Table -->
-      <div class="overflow-x-auto">
-        <table class="table table-zebra">
-          <thead>
-            <tr class="border-b-2 border-base-300">
-              <th class="font-semibold text-base-content/70">Election</th>
-              <th class="font-semibold text-base-content/70">Opens</th>
-              <th class="font-semibold text-base-content/70">Closes</th>
-              <th class="font-semibold text-base-content/70">Status</th>
-              <th class="text-right font-semibold text-base-content/70">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each data.elections as e (e.id)}
-              {@const status = getStatusConfig(e.status)}
-              <tr class="hover">
-                <td>
-                  <a
-                    href="/admin/elections/{e.id}"
-                    class="link font-semibold link-primary hover:link-hover"
-                  >
+
+      {#if data.recentElections.length === 0}
+        <div class="flex flex-col items-center justify-center py-12 text-center">
+          <ClipboardCheck class="mb-4 size-12 text-base-content/20" />
+          <p class="text-base-content/60">No elections created yet.</p>
+          <a href="/admin/elections#create-election" class="btn mt-4 btn-primary btn-sm">Create First Election</a>
+        </div>
+      {:else}
+        <ul class="space-y-3">
+          {#each data.recentElections as e (e.id)}
+            <li class="flex items-center justify-between rounded-lg bg-base-200/40 p-4 transition-colors hover:bg-base-200">
+              <div class="flex items-center gap-4">
+                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-base-100 ring-1 ring-base-300">
+                  <CalendarClock class="size-5 text-base-content/60" />
+                </div>
+                <div>
+                  <a href="/admin/elections/{e.id}" class="font-semibold text-base-content hover:text-primary hover:underline">
                     {e.title}
                   </a>
-                  {#if e.description}
-                    <div class="mt-1 line-clamp-1 text-xs text-base-content/50">
-                      {e.description}
-                    </div>
-                  {/if}
-                </td>
-                <td class="text-sm">
-                  <div class="flex items-center gap-2">
-                    <Calendar class="size-4 text-base-content/60" />
-                    {fmt.format(e.startsAt)}
-                  </div>
-                </td>
-                <td class="text-sm">
-                  <div class="flex items-center gap-2">
-                    <Clock class="size-4 text-base-content/60" />
-                    {fmt.format(e.endsAt)}
-                  </div>
-                </td>
-                <td>
-                  <span class={["badge gap-1", status.class]}>
-                    <status.icon class="size-3" />
-                    <span class="capitalize">{e.status}</span>
-                  </span>
-                </td>
-                <td class="text-right">
-                  <a href="/admin/elections/{e.id}" class="btn gap-1 btn-ghost btn-sm">
-                    Manage
-                    <ChevronRight class="size-4" />
-                  </a>
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    {/if}
+                  <p class="text-xs text-base-content/50">
+                    {fmt.format(e.startsAt)} → {fmt.format(e.endsAt)}
+                  </p>
+                </div>
+              </div>
+              <div class="badge {e.status === 'open' ? 'badge-success' : e.status === 'upcoming' ? 'badge-info' : 'badge-ghost'} gap-1 capitalize">
+                {e.status}
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
   </div>
-</div>
 
-<!-- Create Election Form -->
-<div id="create-election" class="card border border-base-300 bg-base-100 shadow-lg">
-  <div class="card-body">
-    <div class="mb-6 flex items-center gap-3">
-      <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-        <CirclePlus class="size-5 text-primary" />
-      </div>
-      <div>
-        <h2 class="card-title text-xl">Create New Election</h2>
-        <p class="text-sm text-base-content/60">
-          Set up a new election with candidates and voting periods.
-        </p>
+  <!-- Quick Actions & System Health -->
+  <div class="space-y-6">
+    <div class="card bg-base-100 shadow-md ring-1 ring-base-300">
+      <div class="card-body">
+        <h2 class="card-title text-lg">Quick Actions</h2>
+        <div class="mt-2 space-y-2">
+          <a href="/admin/members?filter=pending" class="btn btn-block justify-start gap-3 btn-outline">
+            <UserCheck class="size-4" />
+            Review Pending Members
+          </a>
+          <a href="/admin/elections#create-election" class="btn btn-block justify-start gap-3 btn-primary">
+            <CalendarClock class="size-4" />
+            Create New Election
+          </a>
+        </div>
       </div>
     </div>
 
-    <form method="POST" action="?/create" use:enhance class="space-y-6">
-      <!-- Basic Information -->
-      <div class="space-y-4">
-        <div class="form-control">
-          <label class="label" for="title">
-            <span class="label-text font-semibold">Election Title</span>
-            <span class="label-text-alt text-base-content/50">Required</span>
-          </label>
-          <input
-            id="title"
-            name="title"
-            type="text"
-            required
-            maxlength="200"
-            placeholder="MSCZ Executive Committee Elections 2026"
-            class="input-bordered input w-full bg-base-200/50 transition-colors focus:bg-base-100"
-          />
-          <label class="label" for="title">
-            <span class="label-text-alt text-base-content/50">Maximum 200 characters</span>
-          </label>
-        </div>
-
-        <div class="form-control">
-          <label class="label" for="description">
-            <span class="label-text font-semibold">Description</span>
-            <span class="label-text-alt text-base-content/50">Optional</span>
-          </label>
-          <textarea
-            id="description"
-            name="description"
-            rows="3"
-            placeholder="Brief description of this election's purpose and scope..."
-            class="textarea-bordered textarea w-full bg-base-200/50 transition-colors focus:bg-base-100"
-          ></textarea>
-        </div>
+    <div class="card bg-base-200/50 shadow-sm ring-1 ring-base-300">
+      <div class="card-body">
+        <h3 class="card-title text-sm font-semibold text-base-content/70">System Information</h3>
+        <ul class="mt-2 space-y-2 text-sm">
+          <li class="flex justify-between">
+            <span class="text-base-content/60">Timezone</span>
+            <span class="font-mono text-base-content">Africa/Lusaka</span>
+          </li>
+          <li class="flex justify-between">
+            <span class="text-base-content/60">Database</span>
+            <span class="badge gap-1 badge-xs badge-success">Connected</span>
+          </li>
+        </ul>
       </div>
-
-      <!-- Date & Time Section -->
-      <div class="divider text-sm text-base-content/40">
-        <Calendar class="mr-2 size-4" />
-        Voting Period (Africa/Lusaka Timezone)
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div class="form-control">
-          <label class="label" for="startsAt">
-            <span class="label-text font-semibold">Opens</span>
-            <span class="label-text-alt text-base-content/50">Required</span>
-          </label>
-          <input
-            id="startsAt"
-            name="startsAt"
-            type="datetime-local"
-            required
-            class="input-bordered input w-full bg-base-200/50 transition-colors focus:bg-base-100"
-          />
-          <label class="label" for="startsAt">
-            <span class="label-text-alt text-base-content/50">When voting begins</span>
-          </label>
-        </div>
-
-        <div class="form-control">
-          <label class="label" for="endsAt">
-            <span class="label-text font-semibold">Closes</span>
-            <span class="label-text-alt text-base-content/50">Required</span>
-          </label>
-          <input
-            id="endsAt"
-            name="endsAt"
-            type="datetime-local"
-            required
-            class="input-bordered input w-full bg-base-200/50 transition-colors focus:bg-base-100"
-          />
-          <label class="label" for="endsAt">
-            <span class="label-text-alt text-base-content/50">When voting ends</span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Standard Positions -->
-      <div class="form-control">
-        <label
-          class="label cursor-pointer justify-start gap-3 rounded-lg bg-base-200/30 p-4 transition-colors hover:bg-base-200/50"
-        >
-          <input
-            type="checkbox"
-            name="standardPositions"
-            checked
-            class="checkbox checkbox-primary"
-          />
-          <div class="flex-1">
-            <div class="label-text font-semibold">Add Standard Executive Positions</div>
-            <div class="mt-1 text-sm text-base-content/60">
-              Automatically create seats for: <span class="font-medium text-base-content/80"
-                >Chairperson</span
-              >,
-              <span class="font-medium text-base-content/80">Deputy Chairperson</span>, and
-              <span class="font-medium text-base-content/80">Committee Member</span> (3 seats total)
-            </div>
-          </div>
-        </label>
-      </div>
-
-      <!-- Error Message -->
-      {#if form?.message}
-        <div class="alert alert-error" role="alert">
-          <CircleAlert class="size-6 shrink-0 stroke-current" />
-          <span>{form.message}</span>
-        </div>
-      {/if}
-
-      <!-- Submit Button -->
-      <div class="card-actions justify-end border-t border-base-300 pt-4">
-        <button type="submit" class="btn gap-2 btn-primary" disabled={isSubmitting}>
-          {#if isSubmitting}
-            <span class="loading loading-sm loading-spinner"></span>
-            Creating Election...
-          {:else}
-            <CirclePlus class="size-5" />
-            Create Election
-          {/if}
-        </button>
-      </div>
-    </form>
+    </div>
   </div>
 </div>
