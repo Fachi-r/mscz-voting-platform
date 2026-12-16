@@ -3,18 +3,7 @@
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
   import { enhance } from "$app/forms";
   import { page } from "$app/state";
-  import {
-    ChevronDown,
-    ClipboardCheck,
-    FileSearchCorner,
-    House,
-    Info,
-    LogOut,
-    Menu,
-    setLucideProps,
-    ShieldCheck,
-    UserGroup,
-  } from "@lucide/svelte";
+  import { ChevronDown, ClipboardCheck, FileSearchCorner, House, Info, LogOut, Menu, setLucideProps, ShieldCheck, UserGroup } from "@lucide/svelte";
   import type { Snippet } from "svelte";
   import type { LayoutData } from "./$types";
 
@@ -98,9 +87,7 @@
           <div tabindex="0" role="button" class="btn gap-2 btn-ghost">
             <div class="avatar avatar-placeholder">
               <div class="w-8 rounded-full bg-primary text-primary-content">
-                <span class="text-sm font-bold"
-                  >{data.adminName?.charAt(0).toUpperCase() || "A"}</span
-                >
+                <span class="text-sm font-bold">{data.adminName?.charAt(0).toUpperCase() || "A"}</span>
               </div>
             </div>
             <div class="hidden text-left md:block">
@@ -113,9 +100,7 @@
             </div>
             <ChevronDown />
           </div>
-          <ul
-            class="dropdown-content menu z-1 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl"
-          >
+          <ul class="dropdown-content menu z-1 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl">
             <li class="menu-title">
               <span class="text-xs text-base-content/50">Signed in as</span>
             </li>
@@ -128,16 +113,8 @@
             <div class="divider my-1"></div>
 
             <li>
-              <form
-                method="POST"
-                action="/?/signOut"
-                use:enhance
-                class="m-0 flex justify-center p-0"
-              >
-                <button
-                  type="submit"
-                  class="btn w-full gap-2 btn-outline text-error btn-error hover:border-error hover:bg-error/20"
-                >
+              <form method="POST" action="/?/signOut" use:enhance class="m-0 flex justify-center p-0">
+                <button type="submit" class="btn w-full gap-2 btn-outline text-error btn-error hover:border-error hover:bg-error/20">
                   <LogOut />
                   Logout
                 </button>
@@ -156,9 +133,7 @@
     </main>
 
     <!-- Footer -->
-    <footer
-      class="footer footer-center border-t border-base-300 bg-base-100 p-4 text-sm text-base-content/60"
-    >
+    <footer class="footer footer-center border-t border-base-300 bg-base-100 p-4 text-sm text-base-content/60">
       <aside>
         <p>© {new Date().getFullYear()} MSCZ Admin Portal • Version 1.0.0</p>
       </aside>
@@ -186,13 +161,13 @@
 
       <!-- Navigation Menu -->
       <div class="flex-1 overflow-y-auto">
-        <ul class="menu p-4 text-base-content">
+        <ul class="menu w-full gap-2 menu-lg text-base-content">
           {#each navItems as item}
             <li>
               <a
                 href={item.href}
-                class="flex items-center gap-3 font-medium"
-                class:active={isActive(item.href, page.url.pathname)}
+                class="flex items-center gap-4 py-4 font-medium"
+                class:menu-active={isActive(item.href, page.url.pathname)}
                 class:font-semibold={isActive(item.href, page.url.pathname)}
               >
                 <item.icon />
@@ -210,9 +185,7 @@
             <Info />
             <span class="text-sm font-semibold">Security Notice</span>
           </div>
-          <p class="text-xs leading-relaxed text-base-content/60">
-            All actions are logged and auditable. Unauthorized access attempts will be reported.
-          </p>
+          <p class="text-xs leading-relaxed text-base-content/60">All actions are logged and auditable. Unauthorized access attempts will be reported.</p>
         </div>
       </div>
     </aside>

@@ -1,25 +1,7 @@
 <!-- src/routes/admin/elections/[id]/+page.svelte -->
 <script lang="ts">
   import { enhance, type SubmitFunction } from "$app/forms";
-  import {
-    Calendar,
-    CircleAlert,
-    CircleCheck,
-    AlignEndHorizontal,
-    Lock,
-    RefreshCw,
-    Users,
-    Info,
-    Trash,
-    Image,
-    Plus,
-    TriangleAlert,
-    CircleX,
-    Check,
-    FilePen,
-    Clock,
-    Archive,
-  } from "@lucide/svelte";
+  import { Calendar, CircleAlert, CircleCheck, AlignEndHorizontal, Lock, RefreshCw, Users, Info, Trash, Image, Plus, TriangleAlert, CircleX, Check, FilePen, Clock, Archive } from "@lucide/svelte";
   import type { PageProps } from "./$types";
 
   let { data, form }: PageProps = $props();
@@ -51,6 +33,8 @@
 
   let statusConfig = $derived(getElectionStatusConfig(data.election.status));
 
+  let runoffModal: HTMLDialogElement | null = $state(null);
+
   function getElectionStatusConfig(status: string): ElectionStatusConfig {
     return (
       electionStatusMap[status.toLowerCase()] || {
@@ -64,6 +48,8 @@
     if (c.givenNames && c.surname) return `${c.givenNames} ${c.surname}`;
     return c.name || "Unknown Candidate";
   }
+
+  let hasTies = $derived(data.polls.some((p) => p.candidates));
 </script>
 
 <svelte:head>
@@ -108,12 +94,13 @@
     <span>{form.message}</span>
   </div>
 {/if}
-{#if form?.success}
-  <div class="mb-6 alert alert-success shadow-lg" role="status">
-    <CircleCheck class="size-6 shrink-0 stroke-current" />
-    <span>{form.success}</span>
-  </div>
-{/if}
+
+<!-- {#if form?.success} -->
+<!--   <div class="mb-6 alert alert-success shadow-lg" role="status"> -->
+<!--     <CircleCheck class="size-6 shrink-0 stroke-current" /> -->
+<!--     <span>{form.success}</span> -->
+<!--   </div> -->
+<!-- {/if} -->
 
 <!-- Turnout Stats -->
 <div class="card mb-6 border border-base-300 bg-base-100 shadow-md">
@@ -128,11 +115,7 @@
           <span class="font-semibold">{data.voters} voted</span>
           <span class="text-base-content/60">of {data.eligible} eligible members</span>
         </div>
-        <progress
-          class="progress h-4 w-full progress-primary"
-          value={data.voters}
-          max={data.eligible > 0 ? data.eligible : 1}
-        ></progress>
+        <progress class="progress h-4 w-full progress-primary" value={data.voters} max={data.eligible > 0 ? data.eligible : 1}></progress>
         <div class="mt-1 text-right text-sm font-bold text-primary">
           {data.eligible > 0 ? Math.round((data.voters / data.eligible) * 100) : 0}% Participation
         </div>
@@ -140,9 +123,7 @@
       <div class="rounded-lg bg-base-200 p-4 text-center">
         <p class="text-xs font-semibold tracking-wider text-base-content/60 uppercase">Status</p>
         <p class="mt-1 text-sm text-base-content/80">
-          {data.election.isClosed
-            ? "Voting is closed. Results are published."
-            : "Results remain hidden until the election is officially closed."}
+          {data.election.isClosed ? "Voting is closed. Results are published." : "Results remain hidden until the election is officially closed."}
         </p>
       </div>
     </div>
@@ -155,10 +136,7 @@
     <Lock class="size-6 shrink-0 stroke-current" />
     <div>
       <h3 class="font-bold">Election Locked</h3>
-      <div class="text-sm">
-        Ballots have been cast. Positions, candidates, and dates are now locked to protect the
-        integrity of the vote.
-      </div>
+      <div class="text-sm">Ballots have been cast. Positions, candidates, and dates are now locked to protect the integrity of the vote.</div>
     </div>
   </div>
 {/if}
@@ -174,27 +152,13 @@
             <label class="label" for="startsAt">
               <span class="label-text font-medium">Opens (Lusaka Time)</span>
             </label>
-            <input
-              id="startsAt"
-              name="startsAt"
-              type="datetime-local"
-              value={data.election.startsInput}
-              required
-              class="input-bordered input w-full"
-            />
+            <input id="startsAt" name="startsAt" type="datetime-local" value={data.election.startsInput} required class="input-bordered input w-full" />
           </div>
           <div class="form-control">
             <label class="label" for="endsAt">
               <span class="label-text font-medium">Closes (Lusaka Time)</span>
             </label>
-            <input
-              id="endsAt"
-              name="endsAt"
-              type="datetime-local"
-              value={data.election.endsInput}
-              required
-              class="input-bordered input w-full"
-            />
+            <input id="endsAt" name="endsAt" type="datetime-local" value={data.election.endsInput} required class="input-bordered input w-full" />
           </div>
         </div>
         <div class="card-actions justify-end">
@@ -226,9 +190,7 @@
         <div class="card border border-base-300 bg-base-100 shadow-md">
           <div class="card-body">
             <!-- Position Header -->
-            <div
-              class="mb-4 flex flex-col justify-between gap-4 border-b border-base-300 pb-4 sm:flex-row sm:items-center"
-            >
+            <div class="mb-4 flex flex-col justify-between gap-4 border-b border-base-300 pb-4 sm:flex-row sm:items-center">
               <h3 class="m-0 flex items-center gap-2 text-xl font-bold text-base-content">
                 {poll.position}
                 <span class="badge badge-outline badge-sm font-normal">
@@ -236,13 +198,7 @@
                 </span>
               </h3>
               {#if !data.locked}
-                <form
-                  method="POST"
-                  action="?/deletePoll"
-                  use:enhance={confirmFirst(
-                    `Delete "${poll.position}" and all its candidates? This cannot be undone.`,
-                  )}
-                >
+                <form method="POST" action="?/deletePoll" use:enhance={confirmFirst(`Delete "${poll.position}" and all its candidates? This cannot be undone.`)}>
                   <input type="hidden" name="pollId" value={poll.id} />
                   <button type="submit" class="btn gap-1 btn-error btn-sm">
                     <Trash class="size-4" />
@@ -274,19 +230,12 @@
                         <td class="text-sm font-medium">{c.name ?? ""}</td>
                         <td class="font-mono text-xs">{c.nrc || "—"}</td>
                         <td class="text-xs">{c.msczMembershipNumber || "—"}</td>
-                        <td
-                          class="max-w-37.5 truncate text-xs text-base-content/70"
-                          title={c.highestQualification}
-                        >
+                        <td class="max-w-37.5 truncate text-xs text-base-content/70" title={c.highestQualification}>
                           {c.highestQualification || "—"}
                         </td>
                         <td>
                           {#if c.image}
-                            <a
-                              href={c.image}
-                              target="_blank"
-                              class="flex link items-center gap-1 text-xs link-primary"
-                            >
+                            <a href={c.image} target="_blank" class="flex link items-center gap-1 text-xs link-primary">
                               <Image class="size-3" />
                               View
                             </a>
@@ -296,20 +245,9 @@
                         </td>
                         <td class="text-right">
                           {#if !data.locked}
-                            <form
-                              method="POST"
-                              action="?/deleteCandidate"
-                              use:enhance={confirmFirst(
-                                `Remove candidate "${getCandidateName(c)}"?`,
-                              )}
-                            >
+                            <form method="POST" action="?/deleteCandidate" use:enhance={confirmFirst(`Remove candidate "${getCandidateName(c)}"?`)}>
                               <input type="hidden" name="candidateId" value={c.id} />
-                              <button
-                                type="submit"
-                                class="btn btn-ghost text-error btn-xs hover:bg-error/10"
-                              >
-                                Remove
-                              </button>
+                              <button type="submit" class="btn btn-ghost text-error btn-xs hover:bg-error/10"> Remove </button>
                             </form>
                           {/if}
                         </td>
@@ -322,12 +260,7 @@
 
             <!-- Add Candidate Form -->
             {#if !data.locked}
-              <form
-                method="POST"
-                action="?/addCandidate"
-                use:enhance
-                class="rounded-lg border border-base-300 bg-base-200/50 p-4"
-              >
+              <form method="POST" action="?/addCandidate" use:enhance class="rounded-lg border border-base-300 bg-base-200/50 p-4">
                 <input type="hidden" name="pollId" value={poll.id} />
 
                 <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -335,78 +268,42 @@
                     <label class="label py-1" for="givenNames">
                       <span class="label-text text-xs font-semibold uppercase">Given Names</span>
                     </label>
-                    <input
-                      name="givenNames"
-                      required
-                      placeholder="e.g., Jane"
-                      class="input-bordered input w-full input-sm"
-                    />
+                    <input name="givenNames" required placeholder="e.g., Jane" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">
                     <label class="label py-1" for="surname">
                       <span class="label-text text-xs font-semibold uppercase">Surname</span>
                     </label>
-                    <input
-                      name="surname"
-                      required
-                      placeholder="e.g., Mwamba"
-                      class="input-bordered input w-full input-sm"
-                    />
+                    <input name="surname" required placeholder="e.g., Mwamba" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">
                     <label class="label py-1" for="nrc">
                       <span class="label-text text-xs font-semibold uppercase">NRC</span>
                     </label>
-                    <input
-                      name="nrc"
-                      required
-                      placeholder="123456/78/1"
-                      class="input-bordered input w-full font-mono input-sm"
-                    />
+                    <input name="nrc" required placeholder="123456/78/1" class="input-bordered input w-full font-mono input-sm" />
                   </div>
 
                   <div class="form-control">
                     <label class="label py-1" for="msczMembershipNumber">
-                      <span class="label-text text-xs font-semibold uppercase"
-                        >MSCZ Membership No.</span
-                      >
+                      <span class="label-text text-xs font-semibold uppercase">MSCZ Membership No.</span>
                     </label>
-                    <input
-                      name="msczMembershipNumber"
-                      required
-                      placeholder="e.g., MSCZ-2024-001"
-                      class="input-bordered input w-full input-sm"
-                    />
+                    <input name="msczMembershipNumber" required placeholder="e.g., MSCZ-2024-001" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">
                     <label class="label py-1" for="highestQualification">
-                      <span class="label-text text-xs font-semibold uppercase"
-                        >Highest Qualification</span
-                      >
+                      <span class="label-text text-xs font-semibold uppercase">Highest Qualification</span>
                     </label>
-                    <input
-                      name="highestQualification"
-                      required
-                      placeholder="e.g., Bachelor of Laws"
-                      class="input-bordered input w-full input-sm"
-                    />
+                    <input name="highestQualification" required placeholder="e.g., Bachelor of Laws" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">
                     <label class="label py-1" for="image">
-                      <span class="label-text text-xs font-semibold uppercase"
-                        >Photo URL (Optional)</span
-                      >
+                      <span class="label-text text-xs font-semibold uppercase">Photo URL (Optional)</span>
                     </label>
-                    <input
-                      name="image"
-                      type="url"
-                      placeholder="https://example.com/photo.jpg"
-                      class="input-bordered input w-full input-sm"
-                    />
+                    <input name="image" type="url" placeholder="https://example.com/photo.jpg" class="input-bordered input w-full input-sm" />
                   </div>
                 </div>
 
@@ -435,28 +332,13 @@
               <label for="position" class="label py-1">
                 <span class="label-text font-medium">Position Title</span>
               </label>
-              <input
-                id="position"
-                name="position"
-                required
-                maxlength="100"
-                placeholder="e.g., Committee Member"
-                class="input-bordered input w-full"
-              />
+              <input id="position" name="position" required maxlength="100" placeholder="e.g., Committee Member" class="input-bordered input w-full" />
             </div>
             <div class="form-control md:col-span-3">
               <label for="maxSelections" class="label py-1">
                 <span class="label-text font-medium">Seats Available</span>
               </label>
-              <input
-                id="maxSelections"
-                name="maxSelections"
-                type="number"
-                min="1"
-                max="20"
-                value="1"
-                class="input-bordered input w-full"
-              />
+              <input id="maxSelections" name="maxSelections" type="number" min="1" max="20" value="1" class="input-bordered input w-full" />
             </div>
             <div class="md:col-span-2">
               <button type="submit" class="btn w-full gap-1 btn-primary">
@@ -480,23 +362,13 @@
         Close Election
       </h2>
       <p class="max-w-3xl text-base-content/80">
-        Closing ends voting immediately and publishes the results. <strong
-          >This action cannot be undone.</strong
-        >
+        Closing ends voting immediately and publishes the results. <strong>This action cannot be undone.</strong>
         {#if data.election.status === "ended"}
-          <span class="mt-2 block font-medium text-error">
-            The voting window has already ended. You should close it now to reveal results.
-          </span>
+          <span class="mt-2 block font-medium text-error"> The voting window has already ended. You should close it now to reveal results. </span>
         {/if}
       </p>
       <div class="mt-2 card-actions justify-end">
-        <form
-          method="POST"
-          action="?/close"
-          use:enhance={confirmFirst(
-            "⚠️ CLOSE ELECTION? Voting will end immediately and results will be revealed. This CANNOT be undone.",
-          )}
-        >
+        <form method="POST" action="?/close" use:enhance={confirmFirst("⚠️ CLOSE ELECTION? Voting will end immediately and results will be revealed. This CANNOT be undone.")}>
           <button type="submit" class="btn gap-2 btn-error">
             <CircleX class="size-5" />
             Close Election & Reveal Results
@@ -515,6 +387,88 @@
       Official Results
     </h2>
 
+    <!-- Integrity Warnings -->
+    {#if data.results.some((res) => res.tie)}
+      <div class="my-4 alert alert-warning">
+        <TriangleAlert class="size-6 shrink-0 stroke-current" />
+        <div class="flex flex-1 items-center justify-between gap-4">
+          <span>
+            <strong>Tie Detected:</strong> A runoff election is needed for one or more of the contested positions.
+          </span>
+          <button
+            class="btn border-warning-content btn-outline text-warning-content btn-sm btn-warning"
+            onclick={() => {
+              if (!runoffModal) return;
+              runoffModal.showModal();
+            }}
+          >
+            Create Runoff
+          </button>
+        </div>
+      </div>
+
+      <!-- Runoff Modal -->
+      <dialog bind:this={runoffModal} class="modal">
+        <div class="modal-box">
+          <h3 class="text-lg font-bold">Create Runoff Election</h3>
+          <p class="py-4 text-sm text-base-content/70">
+            This will create a new election for the tied candidates in <strong>{data.election.title}</strong>. The parent election must remain closed.
+          </p>
+          <form method="POST" action="?/createRunoff" use:enhance class="space-y-4">
+            <input type="hidden" name="parentElectionId" value={data.election.id} />
+
+            <div class="form-control">
+              <label class="label" for="runoff_title">
+                <span class="label-text font-semibold">Runoff Title (Optional)</span>
+              </label>
+              <input id="runoff_title" name="title" type="text" placeholder="{data.election.title} (Runoff)" class="input-bordered input w-full" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div class="form-control">
+                <label class="label" for="runoff_startsAt">
+                  <span class="label-text font-semibold">Opens</span>
+                </label>
+                <input id="runoff_startsAt" name="startsAt" type="datetime-local" required class="input-bordered input w-full" />
+              </div>
+              <div class="form-control">
+                <label class="label" for="runoff_endsAt">
+                  <span class="label-text font-semibold">Closes</span>
+                </label>
+                <input id="runoff_endsAt" name="endsAt" type="datetime-local" required class="input-bordered input w-full" />
+              </div>
+            </div>
+
+            {#if form?.message && form?.parentElectionId === data.election.id}
+              <div class="alert text-sm alert-error">
+                <CircleAlert class="size-4" />
+                <span>{form.message}</span>
+              </div>
+            {/if}
+
+            <div class="modal-action">
+              <button
+                type="button"
+                class="btn btn-ghost"
+                onclick={() => {
+                  if (!runoffModal) return;
+                  runoffModal.close();
+                }}
+              >
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary">
+                <RefreshCw class="size-4" /> Create Runoff
+              </button>
+            </div>
+          </form>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+          <button>close</button>
+        </form>
+      </dialog>
+    {/if}
+
     <div class="space-y-6">
       {#each data.results as r (r.pollId)}
         <div class="card border border-base-300 bg-base-100 shadow-md">
@@ -522,35 +476,13 @@
             <div class="mb-2 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
               <h3 class="text-xl font-bold text-base-content">{r.position}</h3>
               <div class="flex gap-2">
-                <span class="badge badge-outline"
-                  >{r.ballots} voter{r.ballots === 1 ? "" : "s"}</span
-                >
+                <span class="badge badge-outline">{r.ballots} voter{r.ballots === 1 ? "" : "s"}</span>
                 <span class="badge badge-outline">{r.seats} seat{r.seats === 1 ? "" : "s"}</span>
                 {#if r.abstentions !== null}
                   <span class="badge badge-ghost">{r.abstentions} abstained</span>
                 {/if}
               </div>
             </div>
-
-            <!-- Integrity Warnings -->
-            {#if r.tie}
-              <div class="mb-4 alert alert-warning">
-                <TriangleAlert class="size-6 shrink-0 stroke-current" />
-                <span>
-                  <strong>Tie Detected:</strong> A runoff is needed between the tied candidates for the
-                  last seat.
-                </span>
-              </div>
-            {/if}
-            {#if !r.auditOk}
-              <div class="mb-4 alert alert-error">
-                <CircleAlert class="size-6 shrink-0 stroke-current" />
-                <span>
-                  <strong>Integrity Check Failed:</strong> There are more votes than ballots × seats allow.
-                  Investigate before announcing results.
-                </span>
-              </div>
-            {/if}
 
             <!-- Results Table -->
             <div class="overflow-x-auto">
@@ -574,13 +506,7 @@
                       <td class="text-right font-mono text-base-content/70">
                         <div class="flex items-center gap-3">
                           <div class="flex-1">
-                            <progress
-                              class="progress {row.status === 'elected'
-                                ? 'progress-success'
-                                : 'progress-primary'} h-2 w-full"
-                              value={row.pct}
-                              max="100"
-                            ></progress>
+                            <progress class="progress {row.status === 'elected' ? 'progress-success' : 'progress-primary'} h-2 w-full" value={row.pct} max="100"></progress>
                           </div>
                           <span class="w-12 text-right font-mono text-sm text-base-content/70">
                             {row.pct}%

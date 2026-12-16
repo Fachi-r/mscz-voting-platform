@@ -1,18 +1,13 @@
 // src/routes/admin/elections/[id]/+page.server.ts
-import {
-  electionStatusSql,
-  getPgErrorCode,
-  parseLusakaLocal,
-  requireAdmin,
-  toLusakaInput,
-} from "#lib/server/admin.ts";
+import { electionStatusSql, getPgErrorCode, parseLusakaLocal, requireAdmin, toLusakaInput } from "#lib/server/admin.ts";
 import { user } from "#lib/server/db/auth.schema.ts";
 import { db } from "#lib/server/db/index.ts";
 import { ballots, candidates, elections, polls } from "#lib/server/db/schema.ts";
 import { candidateName, loadElectionResults } from "#lib/server/voting/results.ts";
-import { error, fail } from "@sveltejs/kit";
+import { error, fail, redirect } from "@sveltejs/kit";
 import { and, asc, count, countDistinct, eq, inArray, sql } from "drizzle-orm";
 import type { Actions, PageServerLoad } from "./$types";
+import { createRunoffElection, RunoffError } from "#lib/server/voting/runoff.ts";
 
 const NRC_PATTERN = /^\d{6}\/\d{2}\/\d$/;
 
@@ -46,25 +41,14 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 async function runEdit(electionId: number, fn: (tx: Tx) => Promise<void>) {
   try {
     await db.transaction(async (tx) => {
-      const [e] = await tx
-        .select({ isClosed: elections.isClosed })
-        .from(elections)
-        .where(eq(elections.id, electionId))
-        .for("update");
+      const [e] = await tx.select({ isClosed: elections.isClosed }).from(elections).where(eq(elections.id, electionId)).for("update");
 
       if (!e) throw new EditError(404, "Election not found.");
       if (e.isClosed) throw new EditError(409, "This election is closed.");
 
-      const [{ n }] = await tx
-        .select({ n: count() })
-        .from(ballots)
-        .innerJoin(polls, eq(ballots.pollId, polls.id))
-        .where(eq(polls.electionId, electionId));
+      const [{ n }] = await tx.select({ n: count() }).from(ballots).innerJoin(polls, eq(ballots.pollId, polls.id)).where(eq(polls.electionId, electionId));
       if (n > 0) {
-        throw new EditError(
-          409,
-          "Ballots have already been cast, so this election can no longer be changed.",
-        );
+        throw new EditError(409, "Ballots have already been cast, so this election can no longer be changed.");
       }
 
       await fn(tx);
@@ -320,17 +304,7 @@ export const actions: Actions = {
     const candidateId = parseId(String((await request.formData()).get("candidateId")));
 
     return runEdit(electionId, async (tx) => {
-      await tx
-        .delete(candidates)
-        .where(
-          and(
-            eq(candidates.id, candidateId),
-            inArray(
-              candidates.pollId,
-              tx.select({ id: polls.id }).from(polls).where(eq(polls.electionId, electionId)),
-            ),
-          ),
-        );
+      await tx.delete(candidates).where(and(eq(candidates.id, candidateId), inArray(candidates.pollId, tx.select({ id: polls.id }).from(polls).where(eq(polls.electionId, electionId)))));
     });
   },
 
@@ -350,5 +324,36 @@ export const actions: Actions = {
       return fail(409, { message: "This election is already closed." });
     }
     return { success: true as const };
+  },
+
+  createRunoff: async ({ request, params, locals }) => {
+    requireAdmin(locals);
+    const electionId = parseId(params.id);
+    const f = await request.formData();
+    const title = String(f.get("title") ?? "").trim() || undefined;
+    const startsAt = parseLusakaLocal(f.get("startsAt"));
+    const endsAt = parseLusakaLocal(f.get("endsAt"));
+
+    if (!startsAt || !endsAt) {
+      return fail(400, {
+        message: "Enter valid start and end times.",
+        parentElectionId: electionId,
+      });
+    }
+
+    try {
+      const { electionId: runoffId } = await createRunoffElection({
+        parentElectionId: electionId,
+        title,
+        startsAt,
+        endsAt,
+      });
+      redirect(303, `/admin/elections/${runoffId}`);
+    } catch (e) {
+      if (e instanceof RunoffError) {
+        return fail(400, { message: e.message, parentElectionId: electionId });
+      }
+      throw e;
+    }
   },
 };

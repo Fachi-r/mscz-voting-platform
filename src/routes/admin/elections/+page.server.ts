@@ -1,37 +1,74 @@
 // src/routes/admin/elections/+page.server.ts
-import { electionStatusSql } from "#lib/server/admin.ts";
+import { electionStatusSql, parseLusakaLocal, requireAdmin } from "#lib/server/admin.ts";
 import { db } from "#lib/server/db/index.ts";
-import { ballots, elections, polls } from "#lib/server/db/schema.ts";
-import { redirect } from "@sveltejs/kit";
-import { desc, eq } from "drizzle-orm";
-import type { PageServerLoad } from "./$types";
+import { elections, polls } from "#lib/server/db/schema.ts";
+import { fail, redirect } from "@sveltejs/kit";
+import { desc } from "drizzle-orm";
+import type { Actions, PageServerLoad } from "./$types";
+
+const STANDARD_POSITIONS = [
+  { position: "Chair", maxSelections: 1 },
+  { position: "Deputy Chair", maxSelections: 1 },
+  { position: "Committee Member", maxSelections: 3 },
+];
 
 export const load: PageServerLoad = async ({ locals }) => {
-  // Adjust "/login" to wherever your sign-in page lives
-  if (!locals.user) redirect(303, "/login");
+  requireAdmin(locals);
 
-  const list = await db
+  const electionList = await db
     .select({
       id: elections.id,
       title: elections.title,
+      description: elections.description,
       startsAt: elections.startsAt,
       endsAt: elections.endsAt,
       status: electionStatusSql,
+      isClosed: elections.isClosed,
+      isRunoff: elections.isRunoff,
+      runoffOfElectionId: elections.runoffOfElectionId,
     })
     .from(elections)
     .orderBy(desc(elections.startsAt));
 
-  const votedIn = await db
-    .selectDistinct({ electionId: polls.electionId })
-    .from(ballots)
-    .innerJoin(polls, eq(ballots.pollId, polls.id))
-    .where(eq(ballots.userId, locals.user.id));
+  return { elections: electionList };
+};
 
-  const votedSet = new Set(votedIn.map((v) => v.electionId));
+export const actions: Actions = {
+  create: async ({ request, locals }) => {
+    requireAdmin(locals);
+    const f = await request.formData();
+    const title = String(f.get("title") ?? "").trim();
+    const description = String(f.get("description") ?? "").trim() || null;
+    const startsAt = parseLusakaLocal(f.get("startsAt"));
+    const endsAt = parseLusakaLocal(f.get("endsAt"));
+    const addStandard = f.get("standardPositions") === "on";
 
-  return {
-    elections: list.map((e) => ({ ...e, hasVoted: votedSet.has(e.id) })),
-    needsNrc: !locals.user.nrc,
-    isVerified: locals.user.isVerified,
-  };
+    if (!title || title.length > 200) {
+      return fail(400, { message: "Enter a title (max 200 characters)." });
+    }
+    if (!startsAt || !endsAt) {
+      return fail(400, { message: "Enter valid start and end times." });
+    }
+    if (endsAt <= startsAt) {
+      return fail(400, { message: "The end time must be after the start time." });
+    }
+
+    const id = await db.transaction(async (tx) => {
+      const [created] = await tx.insert(elections).values({ title, description, startsAt, endsAt }).returning({ id: elections.id });
+
+      if (addStandard) {
+        await tx.insert(polls).values(
+          STANDARD_POSITIONS.map((p, i) => ({
+            electionId: created.id,
+            position: p.position,
+            maxSelections: p.maxSelections,
+            displayOrder: i,
+          })),
+        );
+      }
+      return created.id;
+    });
+
+    redirect(303, `/admin/elections/${id}`);
+  },
 };

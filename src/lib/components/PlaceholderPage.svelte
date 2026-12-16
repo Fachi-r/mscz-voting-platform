@@ -1,11 +1,5 @@
 <script lang="ts">
-  import {
-    ArrowLeft,
-    ArrowRightLeft,
-    Construction,
-    FileText,
-    setLucideProps,
-  } from "@lucide/svelte";
+  import { ArrowLeft, ArrowRightLeft, Construction, FileText, setLucideProps } from "@lucide/svelte";
   import type { Snippet } from "svelte";
   import DotPattern from "./DotPattern.svelte";
 
@@ -29,9 +23,7 @@
   <title>{title} | MSCZ Voting Portal</title>
 </svelte:head>
 
-<div
-  class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-base-200 p-4"
->
+<div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-base-200 p-4">
   <!-- Subtle background pattern (matching auth page) -->
   <DotPattern />
 
@@ -96,7 +88,7 @@
         <!-- Action Button -->
         <div class="mt-8 card-actions">
           <a href="/" class="btn btn-primary">
-            <ArrowLeft />
+            <ArrowLeft class="size-4 text-inherit" />
             Return to Login
           </a>
         </div>
