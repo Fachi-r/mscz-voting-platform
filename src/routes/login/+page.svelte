@@ -185,7 +185,7 @@
                 </label>
                 <label class="input-bordered input flex items-center gap-2 focus-within:outline-primary/50">
                   <IdCard class="size-4 opacity-50" />
-                  <input type="text" name="msczMembershipNumber" placeholder="MSCZ-2021-1234" class="grow bg-transparent" required />
+                  <input type="text" name="msczMembershipNumber" placeholder="MSCZ-2021-1234" class="grow bg-transparent" />
                 </label>
               </div>
 

@@ -1,19 +1,14 @@
 <!-- src/routes/elections/[id]/results/+page.svelte -->
 <script lang="ts">
-  import {
-    Check,
-    CircleAlert,
-    CircleCheck,
-    FileChartColumn,
-    Info,
-    ShieldCheck,
-    TriangleAlert,
-    Users,
-    X,
-  } from "@lucide/svelte";
+  import { IsMobile } from "#lib/hooks/is-mobile.svelte.ts";
+  import { Check, CircleAlert, CircleCheck, FileChartColumn, Info, ShieldCheck, TriangleAlert, Users, X } from "@lucide/svelte";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
+
+  let isMobile = new IsMobile();
+
+  $effect(() => console.log(isMobile.current));
 </script>
 
 <svelte:head>
@@ -30,12 +25,12 @@
   </div>
 
   <!-- Header -->
-  <div class="card border border-base-300 bg-base-100 shadow-md">
-    <div class="card-body">
-      <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-        <div>
-          <h1 class="flex items-center gap-3 text-2xl font-bold text-base-content md:text-3xl">
-            <CircleCheck class="size-8 text-success" />
+  <div class="card">
+    <div class="card-body py-0">
+      <div class="flex flex-col items-center justify-center gap-4 md:flex-row md:justify-between">
+        <div class="text-center">
+          <h1 class="flex items-center gap-3 text-3xl font-bold text-base-content md:text-start md:text-3xl">
+            <CircleCheck class="hidden size-8 text-success md:inline" />
             {data.election.title}
           </h1>
           <p class="mt-2 text-base-content/60">Official, finalized results for this election.</p>
@@ -46,6 +41,17 @@
         </div>
       </div>
     </div>
+
+    {#if data.results.some((res) => res.tie)}
+      <div class="mt-8 mb-2 alert alert-warning">
+        <TriangleAlert class="size-6 shrink-0 stroke-current" />
+        <div class="flex flex-1 items-center justify-between gap-4">
+          <span>
+            <strong>Tied:</strong> A tie occured for one or more of the contested positions. A runoff election will be held soon, if not available yet.
+          </span>
+        </div>
+      </div>
+    {/if}
   </div>
 
   <!-- Results Sections -->
@@ -56,9 +62,7 @@
           <FileChartColumn class="size-8 text-base-content/40" />
         </div>
         <h3 class="text-lg font-semibold text-base-content/80">No Positions in this Election</h3>
-        <p class="mt-1 text-sm text-base-content/60">
-          There are no results to display for this election.
-        </p>
+        <p class="mt-1 text-sm text-base-content/60">There are no results to display for this election.</p>
       </div>
     </div>
   {:else}
@@ -67,9 +71,7 @@
         <div class="card overflow-hidden border border-base-300 bg-base-100 shadow-md">
           <div class="card-body">
             <!-- Position Header -->
-            <div
-              class="mb-4 flex flex-col justify-between gap-2 border-b border-base-300 pb-4 sm:flex-row sm:items-center"
-            >
+            <div class="mb-4 flex flex-col justify-between gap-2 border-b border-base-300 pb-4 sm:flex-row sm:items-center">
               <h2 class="flex items-center gap-2 text-xl font-bold text-base-content">
                 {r.position}
                 <span class="badge badge-outline badge-sm font-normal">
@@ -99,10 +101,7 @@
                 <Info class="size-6 shrink-0 stroke-current" />
                 <div>
                   <h3 class="font-bold">Elected Unopposed</h3>
-                  <div class="text-sm">
-                    The following candidate(s) were the only accredited nominees for this position
-                    and are declared elected:
-                  </div>
+                  <div class="text-sm">The following candidate(s) were the only accredited nominees for this position and are declared elected:</div>
                   <ul class="mt-2 list-inside list-disc font-medium">
                     {#each r.rows as row (row.id)}
                       <li>{row.name}</li>
@@ -113,24 +112,22 @@
 
               <!-- No Candidates State -->
             {:else if r.rows.length === 0}
-              <div class="py-8 text-center text-base-content/50 italic">
-                No candidates were nominated for this position.
-              </div>
+              <div class="py-8 text-center text-base-content/50 italic">No candidates were nominated for this position.</div>
 
               <!-- Standard Results State -->
             {:else}
-              {#if r.tie}
-                <div class="mb-4 alert alert-warning shadow-sm">
-                  <TriangleAlert class="size-6 shrink-0 stroke-current" />
-                  <div>
-                    <h3 class="font-bold">Tie Detected</h3>
-                    <div class="text-sm">
-                      A tie occurred for the final seat. A runoff election will be held between the
-                      tied candidates.
-                    </div>
-                  </div>
-                </div>
-              {/if}
+              <!-- {#if r.tie} -->
+              <!--   <div class="mb-4 alert alert-warning shadow-sm"> -->
+              <!--     <TriangleAlert class="size-6 shrink-0 stroke-current" /> -->
+              <!--     <div> -->
+              <!--       <h3 class="font-bold">Tie Detected</h3> -->
+              <!--       <div class="text-sm"> -->
+              <!--         A tie occurred for the final seat. A runoff election will -->
+              <!--         be held between the tied candidates. -->
+              <!--       </div> -->
+              <!--     </div> -->
+              <!--   </div> -->
+              <!-- {/if} -->
 
               <div class="overflow-x-auto">
                 <table class="table">
@@ -145,11 +142,7 @@
                   <tbody>
                     {#each r.rows as row (row.id)}
                       <tr class="hover {row.status === 'elected' ? 'bg-success/5' : ''}">
-                        <td
-                          class="font-medium {row.status === 'elected'
-                            ? 'text-success'
-                            : 'text-base-content'}"
-                        >
+                        <td class="font-medium {row.status === 'elected' ? 'text-success' : 'text-base-content'}">
                           {row.name}
                         </td>
                         <td class="text-right font-mono text-base-content/90">
@@ -158,17 +151,28 @@
                         <td>
                           <div class="flex items-center gap-3">
                             <div class="flex-1">
-                              <progress
-                                class="progress {row.status === 'elected'
-                                  ? 'progress-success'
-                                  : 'progress-primary'} size-full"
-                                value={row.pct}
-                                max="100"
-                              ></progress>
+                              {#if isMobile.current}
+                                <div class="grid aspect-square size-20 place-items-center self-center rounded-full bg-base-200/30 p-2">
+                                  <div
+                                    class={["radial-progress size-full", row.status === "elected" ? "progress-success" : "progress-primary"]}
+                                    style:--value={row.pct}
+                                    style:--size="4rem"
+                                    style:--thickness="0.6rem"
+                                    aria-valuenow={row.pct}
+                                    role="progressbar"
+                                  >
+                                    {row.pct}%
+                                  </div>
+                                </div>
+                              {:else}
+                                <div class="flex flex-1 gap-4">
+                                  <progress class={["progress size-full flex-1", row.status === "elected" ? "progress-success" : "progress-primary"]} value={row.pct} max="100"></progress>
+                                  <span class="w-12 text-right font-mono text-sm text-base-content/70">
+                                    {row.pct}%
+                                  </span>
+                                </div>
+                              {/if}
                             </div>
-                            <span class="w-12 text-right font-mono text-sm text-base-content/70">
-                              {row.pct}%
-                            </span>
                           </div>
                         </td>
                         <td class="text-center">
