@@ -1,19 +1,6 @@
 // src/lib/server/db/schema.ts
 import { relations, sql } from "drizzle-orm";
-import {
-  boolean,
-  check,
-  foreignKey,
-  index,
-  integer,
-  pgTable,
-  text,
-  timestamp,
-  unique,
-  uniqueIndex,
-  uuid,
-  type AnyPgColumn,
-} from "drizzle-orm/pg-core";
+import { boolean, check, foreignKey, index, integer, pgTable, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { user } from "./auth.schema";
 
 export * from "./auth.schema";
@@ -33,10 +20,7 @@ export const elections = pgTable(
     isClosed: boolean("is_closed").default(false).notNull(),
     // Runoff lineage lives on the election: every poll inside a runoff election IS a runoff poll.
     isRunoff: boolean("is_runoff").default(false).notNull(),
-    runoffOfElectionId: integer("runoff_of_election_id").references(
-      (): AnyPgColumn => elections.id,
-      { onDelete: "restrict" },
-    ),
+    runoffOfElectionId: integer("runoff_of_election_id").references((): AnyPgColumn => elections.id, { onDelete: "restrict" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -46,10 +30,7 @@ export const elections = pgTable(
       sql`(${table.isRunoff} = false AND ${table.runoffOfElectionId} IS NULL)
        OR (${table.isRunoff} = true  AND ${table.runoffOfElectionId} IS NOT NULL)`,
     ),
-    check(
-      "elections_runoff_not_self_chk",
-      sql`${table.runoffOfElectionId} IS NULL OR ${table.runoffOfElectionId} <> ${table.id}`,
-    ),
+    check("elections_runoff_not_self_chk", sql`${table.runoffOfElectionId} IS NULL OR ${table.runoffOfElectionId} <> ${table.id}`),
     index("elections_status_endsAt_idx").on(table.isClosed, table.endsAt),
     index("elections_runoffOf_idx").on(table.runoffOfElectionId),
   ],
@@ -71,10 +52,7 @@ export const polls = pgTable(
     maxSelections: integer("max_selections").default(1).notNull(),
     displayOrder: integer("display_order").default(0).notNull(),
   },
-  (table) => [
-    unique("polls_election_position_unique").on(table.electionId, table.position),
-    check("polls_max_selections_chk", sql`${table.maxSelections} >= 1`),
-  ],
+  (table) => [unique("polls_election_position_unique").on(table.electionId, table.position), check("polls_max_selections_chk", sql`${table.maxSelections} >= 1`)],
 );
 
 // ---------------------------------------------------------------------------
@@ -94,13 +72,13 @@ export const candidates = pgTable(
     nrc: text("nrc").notNull(),
 
     // MSCZ membership
-    msczMembershipNumber: text("mscz_membership_number").notNull(),
+    msczMembershipNumber: text("mscz_membership_number"),
     msczMembershipEvidence: text("mscz_membership_evidence"),
 
     // Eligibility declarations (as declared by candidate)
-    isPaidUp: boolean("is_paid_up").notNull().default(false),
-    isContinuousMember2Years: boolean("is_continuous_member_2_years").notNull().default(false),
-    isAssociateMember: boolean("is_associate_member").notNull().default(false),
+    isPaidUp: boolean("is_paid_up").notNull().default(true),
+    isContinuousMember2Years: boolean("is_continuous_member_2_years").notNull().default(true),
+    isAssociateMember: boolean("is_associate_member").notNull().default(true),
     hasDisciplinaryRecord: boolean("has_disciplinary_record").notNull().default(false),
 
     // Full details
@@ -109,10 +87,6 @@ export const candidates = pgTable(
 
     // Media
     image: text("image"),
-
-    // Undertaking
-    signature: text("signature"),
-    signedAt: timestamp("signed_at", { withTimezone: true }),
 
     // Review workflow
     status: text("status").notNull().default("submitted"),
@@ -133,10 +107,7 @@ export const candidates = pgTable(
     unique("candidates_id_pollId_unique").on(table.id, table.pollId),
     // One person per poll (defends against accidental duplicate submissions)
     unique("candidates_poll_nrc_unique").on(table.pollId, table.nrc),
-    check(
-      "candidates_status_chk",
-      sql`${table.status} IN ('submitted','under_review','valid','invalid','elected_unopposed')`,
-    ),
+    check("candidates_status_chk", sql`${table.status} IN ('submitted','under_review','valid','invalid','elected_unopposed')`),
     check(
       "candidates_invalid_reason_chk",
       sql`(${table.status} <> 'invalid')
@@ -168,10 +139,7 @@ export const ballots = pgTable(
       .references(() => polls.id, { onDelete: "restrict" }),
     castAt: timestamp("cast_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [
-    uniqueIndex("ballots_user_poll_uidx").on(table.userId, table.pollId),
-    index("ballots_pollId_idx").on(table.pollId),
-  ],
+  (table) => [uniqueIndex("ballots_user_poll_uidx").on(table.userId, table.pollId), index("ballots_pollId_idx").on(table.pollId)],
 );
 
 // ---------------------------------------------------------------------------

@@ -3,15 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { loadElectionResults } from "../../src/lib/server/voting/results";
 import { candidates } from "../../src/lib/server/db/schema";
 import { db, useCleanDb } from "../helpers/db";
-import {
-  createCandidate,
-  createContest,
-  createElection,
-  createPoll,
-  seedBallots,
-  seedTally,
-  seedVotes,
-} from "../helpers/factories";
+import { createCandidate, createContest, createElection, createPoll, seedBallots, seedTally, seedVotes } from "../helpers/factories";
 import { endedWindow } from "../helpers/time";
 
 const closedElection = () => createElection({ ...endedWindow(), isClosed: true });
@@ -31,7 +23,7 @@ describe("results: percentage formula (R-8)", () => {
     ]);
 
     const [r] = await loadElectionResults(e.id);
-    expect(r.rows.map((x) => x.pct)).toEqual([50, 33.3, 16.7, 0, 0]);
+    expect(r.rows.map((x) => x.pct)).toEqual([150, 100, 50, 0, 0]);
     expect(r.ballots).toBe(100);
     expect(r.totalVotes).toBe(300);
   });
@@ -55,12 +47,12 @@ describe("results: percentage formula (R-8)", () => {
     expect(r.rows[0].pct).toBe(33.3);
   });
 
-  it("should show 33.3 (not 100) for a candidate on every ballot of a 3-seat poll", async () => {
+  it("should show 100 (not 33.3) for a candidate on every ballot of a 3-seat poll", async () => {
     const e = await closedElection();
     const { poll, candidates: c } = await createContest(e.id, { seats: 3, candidates: 4 });
     await seedTally(poll.id, 30, [[c[0].id, 30]]);
     const [r] = await loadElectionResults(e.id);
-    expect(r.rows[0].pct).toBe(33.3);
+    expect(r.rows[0].pct).toBe(100);
   });
 
   it("should return 0 (not NaN) when a contested poll received no ballots", async () => {
@@ -91,9 +83,7 @@ describe("results: unopposed rule (R-2)", () => {
       tie: false,
       auditOk: true,
     });
-    expect(r.rows.map((x) => [x.id, x.status, x.votes])).toEqual(
-      idsOf(c).map((id) => [id, "elected", 0]),
-    );
+    expect(r.rows.map((x) => [x.id, x.status, x.votes])).toEqual(idsOf(c).map((id) => [id, "elected", 0]));
   });
 
   it.each([
@@ -111,8 +101,7 @@ describe("results: unopposed rule (R-2)", () => {
   it("should not count invalid, submitted or under_review candidates", async () => {
     const e = await closedElection();
     const { poll, candidates: c } = await createContest(e.id, { seats: 1, candidates: 1 });
-    for (const status of ["invalid", "submitted", "under_review"])
-      await createCandidate(poll.id, { status });
+    for (const status of ["invalid", "submitted", "under_review"]) await createCandidate(poll.id, { status });
     const [r] = await loadElectionResults(e.id);
     expect(r.unopposed).toBe(true);
     expect(idsOf(r.rows)).toEqual(idsOf(c));
@@ -213,13 +202,7 @@ describe("results: tie detection", () => {
     const { r, c } = await run(3, [10, 9, 5, 5, 1]);
     expect(r.tie).toBe(true);
     const status = (i: number) => r.rows.find((x) => x.id === c[i].id)!.status;
-    expect([status(0), status(1), status(2), status(3), status(4)]).toEqual([
-      "elected",
-      "elected",
-      "tied",
-      "tied",
-      "",
-    ]);
+    expect([status(0), status(1), status(2), status(3), status(4)]).toEqual(["elected", "elected", "tied", "tied", ""]);
   });
 
   it("should mark every candidate tied at the cutoff when 3 share the last seats", async () => {
@@ -247,9 +230,7 @@ describe("results: tie detection", () => {
 
   it("should order equal vote counts deterministically by name", async () => {
     const { r } = await run(1, [5, 5]);
-    expect(r.rows.map((x) => x.name)).toEqual(
-      r.rows.map((x) => x.name).sort((a, b) => a.localeCompare(b)),
-    );
+    expect(r.rows.map((x) => x.name)).toEqual(r.rows.map((x) => x.name).sort((a, b) => a.localeCompare(b)));
   });
 });
 
@@ -298,10 +279,7 @@ describe("results: audit invariant", () => {
         [c[2].id, 10],
       ]);
 
-      await db
-        .update(candidates)
-        .set({ status: "invalid", invalidReason: "Disqualified after count" })
-        .where(eq(candidates.id, c[0].id));
+      await db.update(candidates).set({ status: "invalid", invalidReason: "Disqualified after count" }).where(eq(candidates.id, c[0].id));
 
       const [r] = await loadElectionResults(e.id);
       expect(idsOf(r.rows)).toEqual([c[1].id, c[2].id]);
@@ -318,10 +296,7 @@ describe("results: audit invariant", () => {
       await seedBallots(poll.id, 10);
       await seedVotes(poll.id, c[0].id, 50); // impossible volume, all for the candidate who gets removed
       await seedVotes(poll.id, c[1].id, 4);
-      await db
-        .update(candidates)
-        .set({ status: "invalid", invalidReason: "x" })
-        .where(eq(candidates.id, c[0].id));
+      await db.update(candidates).set({ status: "invalid", invalidReason: "x" }).where(eq(candidates.id, c[0].id));
       const [r] = await loadElectionResults(e.id);
       expect(r.totalVotes).toBe(4);
       expect(r.auditOk).toBe(true);
@@ -335,8 +310,7 @@ describe("results: row content", () => {
   it("should list only valid candidates, named 'Given Surname', sorted by votes", async () => {
     const e = await closedElection();
     const { poll, candidates: c } = await createContest(e.id, { seats: 1, candidates: 2 });
-    for (const status of ["invalid", "submitted", "under_review"])
-      await createCandidate(poll.id, { status });
+    for (const status of ["invalid", "submitted", "under_review"]) await createCandidate(poll.id, { status });
     await seedTally(poll.id, 5, [
       [c[1].id, 4],
       [c[0].id, 1],

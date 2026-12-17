@@ -41,7 +41,8 @@
     "bufferutil": "^4.2.0",
     "dotenv": "^18.0.10",
     "theme-change": "^3.0.4",
-    "ws": "^8.23.2"
+    "ws": "^8.23.2",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@sveltejs/adapter-vercel": "^7.0.3",
