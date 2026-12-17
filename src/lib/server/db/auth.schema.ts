@@ -19,7 +19,7 @@ export const user = pgTable("user", {
   nrc: text("nrc").unique(),
   isVerified: boolean("is_verified").default(false).notNull(),
   msczMembershipNumber: text("mscz_membership_number").unique(),
-  blastedAt: timestamp("blasted_at", { withTimezone: true }),
+  blastedAt: timestamp("blasted_at"),
 });
 
 export const session = pgTable(

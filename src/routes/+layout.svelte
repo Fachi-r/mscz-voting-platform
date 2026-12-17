@@ -7,7 +7,7 @@
   let { data, children }: LayoutProps = $props();
 
   const title = "MSCZ Voting Portal | 2026 NGB Elections";
-  const ogImage = "/og-twitter-v2.png";
+  const ogImage = "/og-twitter-v2.jpg";
   const baseUrl = "https://mscz-voting-platform.vercel.app";
 </script>
 
