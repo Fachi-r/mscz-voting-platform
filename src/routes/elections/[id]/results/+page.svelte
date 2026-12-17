@@ -28,7 +28,7 @@
   <div class="card">
     <div class="card-body py-0">
       <div class="flex flex-col items-center justify-center gap-4 md:flex-row md:justify-between">
-        <div class="text-center">
+        <div class="text-center md:text-start">
           <h1 class="flex items-center gap-3 text-3xl font-bold text-base-content md:text-start md:text-3xl">
             <CircleCheck class="hidden size-8 text-success md:inline" />
             {data.election.title}

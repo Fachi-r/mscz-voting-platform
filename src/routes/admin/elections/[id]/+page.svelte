@@ -384,14 +384,14 @@
                     <label class="label py-1" for="msczMembershipNumber-{poll.id}">
                       <span class="label-text text-xs font-semibold uppercase">MSCZ Membership No.</span>
                     </label>
-                    <input name="msczMembershipNumber" bind:value={msczMembershipNumber} required placeholder="e.g., MSCZ-2024-001" class="input-bordered input w-full input-sm" />
+                    <input name="msczMembershipNumber" bind:value={msczMembershipNumber} placeholder="e.g., MSCZ-2024-001" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">
                     <label class="label py-1" for="highestQualification-{poll.id}">
                       <span class="label-text text-xs font-semibold uppercase">Highest Qualification</span>
                     </label>
-                    <input name="highestQualification" bind:value={highestQualification} required placeholder="e.g., Bachelor of Laws" class="input-bordered input w-full input-sm" />
+                    <input name="highestQualification" bind:value={highestQualification} placeholder="e.g., Bachelor of Laws" class="input-bordered input w-full input-sm" />
                   </div>
 
                   <div class="form-control">

@@ -326,11 +326,6 @@ export const actions: Actions = {
     if (!NRC_PATTERN.test(nrc)) {
       return fail(400, { message: "NRC must be in the format 123456/78/1." });
     }
-    if (!msczMembershipNumber || !highestQualification) {
-      return fail(400, {
-        message: "MSCZ membership number and highest qualification are required.",
-      });
-    }
     if (image && !validImageUrl(image)) {
       return fail(400, { message: "The photo must be a valid http(s) URL." });
     }

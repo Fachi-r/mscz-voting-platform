@@ -178,6 +178,7 @@ async function main() {
   if (flag === "--commit") {
     const { db } = await import("../server/db");
     const { user } = await import("#lib/server/db/auth.schema.ts");
+    const { sql } = await import("drizzle-orm");
 
     for (const m of members) {
       try {
@@ -192,7 +193,14 @@ async function main() {
             isVerified: m.isVerified, // true only if a valid NRC is present
             emailVerified: true,
           })
-          .onConflictDoNothing() // safe to re-run; existing users are not changed
+          .onConflictDoUpdate({
+            target: user.email,
+            set: {
+              // Only fill in NRC if they didn't already have one, and never downgrade their role
+              nrc: sql`COALESCE(${user.nrc}, ${m.nrc})`,
+              isVerified: sql`${user.isVerified} OR ${m.isVerified}`,
+            },
+          })
           .returning({ id: user.id });
 
         if (result.length) inserted++;

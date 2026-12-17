@@ -1,19 +1,7 @@
 <!-- src/routes/elections/[id]/+page.svelte -->
 <script lang="ts">
   import { enhance, type SubmitFunction } from "$app/forms";
-  import {
-    Check,
-    ChevronLeft,
-    ChevronRight,
-    CircleCheck,
-    ClipboardCheck,
-    Clock,
-    FileText,
-    Info,
-    ShieldCheck,
-    TriangleAlert,
-    X,
-  } from "@lucide/svelte";
+  import { Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck, Clock, FileText, Info, ShieldCheck, TriangleAlert, X } from "@lucide/svelte";
   import type { PageProps } from "./$types";
 
   let { data, form }: PageProps = $props();
@@ -100,10 +88,7 @@
           <Info class="size-5" />
           Elected Unopposed
         </h2>
-        <p class="mb-3 text-sm text-base-content/80">
-          The following positions had only one accredited candidate and have been filled
-          automatically. You do not need to vote for these.
-        </p>
+        <p class="mb-3 text-sm text-base-content/80">The following positions had only one accredited candidate and have been filled automatically. You do not need to vote for these.</p>
         <ul class="space-y-2">
           {#each data.unopposed as p (p.id)}
             <li class="flex items-start gap-2 text-sm">
@@ -127,16 +112,7 @@
           <Check class="size-8 text-success" stroke-width="3" />
         </div>
         <h2 class="text-2xl font-bold text-success">Vote Recorded Successfully</h2>
-        <p class="mt-2 max-w-md text-base-content/70">
-          Thank you for participating. Your encrypted ballot is final and cannot be changed. You may
-          proceed to view your cryptographic receipt.
-        </p>
-        <div class="mt-6 card-actions">
-          <a href="/voter/receipt" class="btn gap-2 btn-success">
-            <FileText class="size-5" />
-            View Voting Receipt
-          </a>
-        </div>
+        <p class="mt-2 max-w-md text-base-content/70">Thank you for participating. Your encrypted ballot is final and cannot be changed.</p>
       </div>
     </div>
 
@@ -158,10 +134,7 @@
       <TriangleAlert class="size-6 shrink-0 stroke-current" />
       <div>
         <h3 class="font-bold">Voting Window Closed</h3>
-        <div class="text-sm">
-          The voting period has ended. Results will be published once the Returning Officer
-          officially closes the election.
-        </div>
+        <div class="text-sm">The voting period has ended. Results will be published once the Returning Officer officially closes the election.</div>
       </div>
     </div>
 
@@ -172,10 +145,7 @@
       <div>
         <h3 class="font-bold">Election Concluded</h3>
         <div class="text-sm">
-          This election is closed. <a
-            href="/elections/{data.election.id}/results"
-            class="link font-semibold link-success">View official results</a
-          >.
+          This election is closed. <a href="/elections/{data.election.id}/results" class="link font-semibold">View official results</a>.
         </div>
       </div>
     </div>
@@ -186,10 +156,7 @@
       <TriangleAlert class="size-6 shrink-0 stroke-current" />
       <div>
         <h3 class="font-bold">Verification Required</h3>
-        <div class="text-sm">
-          Your membership has not been verified yet. Please contact the MSCZ administrators to have
-          your NRC verified before you can vote.
-        </div>
+        <div class="text-sm">Your membership has not been verified yet. Please contact the MSCZ administrators to have your NRC verified before you can vote.</div>
       </div>
     </div>
 
@@ -204,8 +171,7 @@
     <div class="mb-4 alert alert-info shadow-sm">
       <Clock class="size-5 shrink-0 stroke-current" />
       <span class="text-sm font-medium">
-        Voting closes on {fmt.format(data.election.endsAt)}. Take your time to review your
-        selections.
+        Voting closes on {fmt.format(data.election.endsAt)}. Take your time to review your selections.
       </span>
     </div>
 
@@ -246,17 +212,13 @@
 
                     <label
                       class="flex cursor-pointer items-start gap-4 rounded-xl border-2 p-4 transition-all duration-200
-                      {checked
-                        ? 'border-primary bg-primary/5'
-                        : 'border-base-300 hover:border-base-content/30 hover:bg-base-200/50'}
+                      {checked ? 'border-primary bg-primary/5' : 'border-base-300 hover:border-base-content/30 hover:bg-base-200/50'}
                       {limitReached ? 'cursor-not-allowed opacity-50' : ''}"
                     >
                       <input
                         type={multi ? "checkbox" : "radio"}
                         name="ui_{poll.id}"
-                        class={multi
-                          ? "checkbox mt-1 checkbox-primary"
-                          : "radio mt-1 radio-primary"}
+                        class={multi ? "checkbox mt-1 checkbox-primary" : "radio mt-1 radio-primary"}
                         {checked}
                         disabled={limitReached}
                         onchange={() => toggle(poll, candidate.id)}
@@ -272,9 +234,7 @@
                           </div>
                         {/if}
                         {#if limitReached}
-                          <div class="mt-1 text-xs font-medium text-error">
-                            Selection limit reached for this position
-                          </div>
+                          <div class="mt-1 text-xs font-medium text-error">Selection limit reached for this position</div>
                         {/if}
                       </div>
                     </label>
@@ -283,11 +243,7 @@
 
                 {#if !multi && picks.length > 0}
                   <div class="mt-4 border-t border-base-300 pt-4">
-                    <button
-                      type="button"
-                      class="btn gap-1 btn-ghost text-error btn-sm hover:bg-error/10"
-                      onclick={() => (selected[poll.id] = [])}
-                    >
+                    <button type="button" class="btn gap-1 btn-ghost text-error btn-sm hover:bg-error/10" onclick={() => (selected[poll.id] = [])}>
                       <X class="size-4" />
                       Clear selection (Abstain)
                     </button>
@@ -321,18 +277,14 @@
               </div>
               <div>
                 <h2 class="text-2xl font-bold text-base-content">Review Your Ballot</h2>
-                <p class="text-sm text-base-content/60">
-                  Please verify your selections carefully before final submission.
-                </p>
+                <p class="text-sm text-base-content/60">Please verify your selections carefully before final submission.</p>
               </div>
             </div>
 
             <div class="mb-6 space-y-4 rounded-xl bg-base-200/50 p-6">
               {#each data.polls as poll (poll.id)}
                 {@const picks = picksFor(poll.id)}
-                <div
-                  class="flex flex-col gap-2 border-b border-base-300 pb-4 last:border-0 last:pb-0 sm:flex-row sm:justify-between"
-                >
+                <div class="flex flex-col gap-2 border-b border-base-300 pb-4 last:border-0 last:pb-0 sm:flex-row sm:justify-between">
                   <div class="font-semibold text-base-content/80">
                     {poll.position}
                   </div>
@@ -355,9 +307,7 @@
               <div class="mb-4 alert alert-warning">
                 <TriangleAlert class="size-6 shrink-0 stroke-current" />
                 <span>
-                  You haven't selected any candidates. Submitting will record an <strong
-                    >abstention</strong
-                  > for every position.
+                  You haven't selected any candidates. Submitting will record an <strong>abstention</strong> for every position.
                 </span>
               </div>
             {/if}
@@ -367,8 +317,7 @@
               <div>
                 <h3 class="font-bold">Final Submission Warning</h3>
                 <div class="text-sm">
-                  Votes are cryptographically sealed and final. You <strong>cannot</strong> change your
-                  ballot after submitting.
+                  Votes are cryptographically sealed and final. You <strong>cannot</strong> change your ballot after submitting.
                 </div>
               </div>
             </div>
@@ -380,21 +329,12 @@
             {/if}
 
             <div class="mt-6 flex flex-col justify-end gap-4 sm:flex-row">
-              <button
-                type="button"
-                class="btn gap-2 btn-ghost"
-                onclick={() => (step = "select")}
-                disabled={submitting}
-              >
+              <button type="button" class="btn gap-2 btn-ghost" onclick={() => (step = "select")} disabled={submitting}>
                 <ChevronLeft class="size-4" />
                 Back to Selections
               </button>
 
-              <button
-                type="submit"
-                class="btn gap-2 shadow-lg shadow-error/20 btn-error btn-lg"
-                disabled={submitting}
-              >
+              <button type="submit" class="btn gap-2 shadow-lg shadow-error/20 btn-error btn-lg" disabled={submitting}>
                 {#if submitting}
                   <span class="loading loading-sm loading-spinner"></span>
                   Sealing Ballot...
