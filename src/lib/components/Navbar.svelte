@@ -45,7 +45,7 @@
     {:else}
       {@const hasImg = !!user.image}
       <div class="flex gap-2">
-        <div class={["avatar", !hasImg && "avatar-placeholder"]}>
+        <a href="/onboarding" class={["avatar", !hasImg && "avatar-placeholder"]}>
           <div class="w-8 rounded-full bg-neutral text-neutral-content">
             {#if hasImg}
               <img alt="Profile" src={user.image} />
@@ -53,7 +53,7 @@
               <span class="text-sm font-bold uppercase">{getInitials(user.name)}</span>
             {/if}
           </div>
-        </div>
+        </a>
         <form method="post" action="/?/signOut" use:enhance>
           <button class="btn btn-ghost btn-sm">Sign out</button>
         </form>

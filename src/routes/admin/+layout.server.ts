@@ -8,3 +8,4 @@ export const load: LayoutServerLoad = ({ locals }) => {
 };
 
 export const ssr = false;
+export const csr = false;

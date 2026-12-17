@@ -77,7 +77,7 @@ export const candidates = pgTable(
 
     // Eligibility declarations (as declared by candidate)
     isPaidUp: boolean("is_paid_up").notNull().default(true),
-    isContinuousMember2Years: boolean("is_continuous_member_2_years").notNull().default(false),
+    isContinuousMember2Years: boolean("is_continuous_member_2_years").notNull().default(true),
     isAssociateMember: boolean("is_associate_member").notNull().default(false),
     hasDisciplinaryRecord: boolean("has_disciplinary_record").notNull().default(false),
 

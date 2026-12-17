@@ -79,7 +79,7 @@ export const auth = betterAuth({
                   <a href="${url}">${url}</a>
                 </p>
                 <p style="font-size: 13px; color: #555;">
-                  Note: This link is single-use. If it expires or does not work, visit ${process.env.BETTER_AUTH_URL} and enter your email to request a fresh link.
+                  Note: This link is single-use. If it expires or does not work, visit ${process.env.ORIGIN} and enter your email to request a fresh link.
                 </p>
               </div>
             `,

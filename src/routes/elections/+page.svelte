@@ -236,7 +236,7 @@
     <div class="text-center text-sm text-base-content/50">
       <p>
         Need help? Contact the
-        <a href="mailto:support@mscz.org.zm" class="link link-primary">MSCZ Technical Support</a>
+        <a href="mailto:farairubvuta@gmail.com" class="link link-primary">MSCZ Technical Support</a>
         or review the
         <a href="/electoral-guidelines" class="link link-primary">Electoral Guidelines</a>.
       </p>

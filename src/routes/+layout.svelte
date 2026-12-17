@@ -32,7 +32,7 @@
   <meta property="og:url" content={baseUrl} />
   <meta property="og:title" content={title} />
   <meta property="og:site_name" content="MSCZ Voting Portal" />
-  <meta property="og:description" content="Cast your ballot in the 2026 Media Self-Regulation Council of Zambia (MSCZ) National Governing Council Elections. Administered by FODEP." />
+  <meta property="og:description" content="Secure online voting portal for the 2026 MSCZ National Governing Council (NGB) Elections, administered by FODEP." />
 
   <!-- Twitter / X Cards -->
   <meta name="twitter:image" content={`${baseUrl}${ogImage}`} />
