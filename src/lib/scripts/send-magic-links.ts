@@ -21,7 +21,7 @@ const ADMIN_CALLBACK_URL = "/admin";
 const TARGET_ROLES = ["voter", "admin", "super_admin"];
 const ONLY_VERIFIED_NRC = false; // Set true if unverified (no-NRC) users should not receive links yet
 
-const origin = process.env.ORIGIN || process.env.BETTER_AUTH_URL;
+const origin = process.env.BETTER_AUTH_URL || process.env.ORIGIN;
 const secret = process.env.BETTER_AUTH_SECRET;
 const brevoApiKey = process.env.BREVO_API_KEY;
 

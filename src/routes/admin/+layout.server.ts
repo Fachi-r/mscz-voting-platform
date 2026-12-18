@@ -7,5 +7,4 @@ export const load: LayoutServerLoad = ({ locals }) => {
   return { adminName: admin.name };
 };
 
-export const ssr = false;
-export const csr = false;
+export const ssr = true;
