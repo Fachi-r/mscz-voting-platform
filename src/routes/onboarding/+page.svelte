@@ -3,6 +3,7 @@
   import { enhance, type SubmitFunction } from "$app/forms";
   import { User, Mail, CreditCard, BadgeCheck, IdCard, ArrowRight, CircleAlert, CircleCheck, Clock, Sparkles, House, Vote } from "@lucide/svelte";
   import type { PageProps } from "./$types";
+  import { ADMIN_ROLES } from "#lib/roles.ts";
 
   let { data, form }: PageProps = $props();
 
@@ -29,6 +30,8 @@
       isSubmitting = false;
     };
   };
+
+  let isAdmin = $derived(ADMIN_ROLES.includes(data.role));
 </script>
 
 <svelte:head>
@@ -54,7 +57,7 @@
     <div class="card bg-base-100 shadow-xl ring-1 ring-base-300">
       <div class="card-body gap-6">
         <!-- Status Banners -->
-        {#if data.isVerified}
+        {#if data.isVerified && !isAdmin}
           <div class="alert alert-success">
             <BadgeCheck class="size-6 shrink-0" />
             <div>
@@ -89,7 +92,7 @@
         {/if}
 
         <!-- Form / Display -->
-        {#if data.isVerified}
+        {#if data.isVerified && !isAdmin}
           <!-- Verified View -->
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div class="stat rounded-box bg-base-200/30 p-4">

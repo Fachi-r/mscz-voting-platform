@@ -25,6 +25,7 @@ export const load: PageServerLoad = async ({ locals }) => {
       isVerified: user.isVerified,
       name: user.name,
       email: user.email,
+      role: user.role,
       msczMembershipNumber: user.msczMembershipNumber,
     })
     .from(user)
@@ -35,6 +36,7 @@ export const load: PageServerLoad = async ({ locals }) => {
     isVerified: me?.isVerified ?? false,
     name: me?.name ?? "",
     email: me?.email ?? "",
+    role: me?.role ?? "voter",
     msczMembershipNumber: me?.msczMembershipNumber ?? null,
   };
 };
@@ -75,7 +77,7 @@ export const actions: Actions = {
         });
       }
     } catch (e) {
-      if (getPgErrorCode(e) === "23505") {
+      if (getPgErrorCode(e) === "23505" || getPgErrorCode(e) === undefined) {
         return fail(409, {
           message: "That NRC or Membership Number is already registered to another account.",
         });
